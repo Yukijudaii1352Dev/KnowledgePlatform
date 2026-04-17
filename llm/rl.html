@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大模型 RL 算法总结 · AI Knowledge Hub</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<style>
+:root {
+  --bg: #0a0e17;
+  --bg-card: #111827;
+  --bg-card-hover: #1a2332;
+  --surface: #1e293b;
+  --text: #e2e8f0;
+  --text-bright: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+  --accent: #6366f1;
+  --accent-soft: rgba(99,102,241,0.12);
+  --accent-border: rgba(99,102,241,0.25);
+  --green: #10b981;
+  --green-soft: rgba(16,185,129,0.12);
+  --orange: #f59e0b;
+  --orange-soft: rgba(245,158,11,0.12);
+  --red: #ef4444;
+  --red-soft: rgba(239,68,68,0.1);
+  --cyan: #06b6d4;
+  --cyan-soft: rgba(6,182,212,0.1);
+  --purple: #8b5cf6;
+  --purple-soft: rgba(139,92,246,0.12);
+  --border: rgba(148,163,184,0.08);
+  --border-strong: rgba(148,163,184,0.15);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --max-w: 1100px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.7;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block;border-radius:var(--radius-sm)}
+.shell{width:min(var(--max-w),calc(100vw - 32px));margin:0 auto}
+
+/* Topbar */
+.topbar{position:sticky;top:0;z-index:100;background:rgba(10,14,23,0.92);backdrop-filter:blur(20px) saturate(180%);border-bottom:1px solid var(--border)}
+.topbar-inner{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-icon{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:grid;place-items:center;font-weight:800;font-size:16px;color:#fff}
+.brand-text{font-size:1rem;font-weight:700}
+.brand-sub{font-size:0.78rem;color:var(--text-muted)}
+
+/* Progress */
+.progress-wrap{display:flex;align-items:center;gap:12px}
+.progress-label{font-size:0.78rem;color:var(--text-dim)}
+.progress-track{width:120px;height:4px;border-radius:99px;background:rgba(148,163,184,0.1);overflow:hidden}
+.progress-bar{height:100%;border-radius:99px;background:var(--accent);width:0;transition:width 120ms ease-out}
+
+/* TOC */
+.toc-bar{border-bottom:1px solid var(--border);overflow-x:auto}
+.toc-row{display:flex;gap:0;padding:0}
+.toc-chip{padding:12px 16px;font-size:0.85rem;color:var(--text-dim);border-bottom:2px solid transparent;transition:all 0.2s;white-space:nowrap;cursor:pointer}
+.toc-chip:hover,.toc-chip.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* Breadcrumb */
+.breadcrumb{display:flex;align-items:center;gap:8px;padding:16px 0 0;font-size:0.85rem;color:var(--text-dim)}
+.breadcrumb a:hover{color:var(--accent)}
+
+/* Hero */
+.hero{padding:40px 0 36px;border-bottom:1px solid var(--border-strong)}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:var(--accent-soft);border:1px solid var(--accent-border);font-size:0.8rem;color:var(--accent);margin-bottom:18px}
+.hero h1{font-size:clamp(1.8rem,4vw,2.5rem);font-weight:800;letter-spacing:-0.03em;line-height:1.2;margin-bottom:14px;color:var(--text-bright)}
+.hero-desc{color:var(--text-muted);font-size:1.02rem;max-width:68ch;margin-bottom:20px}
+.hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+.meta-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-size:0.82rem;color:var(--text-muted)}
+.meta-pill strong{color:var(--text);font-weight:600}
+.hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+.hero-panel{padding:20px;border-left:3px solid var(--accent);background:rgba(99,102,241,0.04);border-radius:0 var(--radius-sm) var(--radius-sm) 0}
+.hero-panel h3{font-size:1.1rem;margin-bottom:12px;color:var(--text-bright)}
+.hero-panel ul{padding-left:18px;color:var(--text-muted);font-size:0.92rem}
+.hero-panel li{margin:8px 0}
+.hero-panel li strong{color:var(--text)}
+.kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px}
+.kpi-card{padding:16px;border-top:1px solid var(--border);text-align:center}
+.kpi-num{font-size:1.4rem;font-weight:800;color:var(--accent);margin-bottom:4px}
+.kpi-label{font-size:0.82rem;color:var(--text-dim)}
+
+/* Sections */
+.section{padding:36px 0;border-top:1px solid var(--border-strong)}
+.section-head{margin-bottom:24px}
+.section-head h2{font-size:1.5rem;font-weight:700;letter-spacing:-0.02em;margin-bottom:8px;color:var(--text-bright)}
+.section-head p{color:var(--text-muted);font-size:0.95rem;max-width:70ch}
+
+/* Cards */
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:20px}
+.card h3{font-size:1.2rem;font-weight:700;margin-bottom:12px;color:var(--text-bright)}
+.card p{color:var(--text-muted);font-size:0.94rem}
+
+/* Algorithm cards */
+.algo-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:24px;transition:border-color 0.3s}
+.algo-card:hover{border-color:var(--border-strong)}
+.algo-header{padding:24px 24px 0}
+.algo-title-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:8px}
+.algo-title-row h3{font-size:1.35rem;font-weight:800;color:var(--text-bright);margin-right:auto}
+.algo-tag{padding:4px 10px;border-radius:999px;font-size:0.75rem;font-weight:600;border:1px solid var(--border)}
+.algo-tag.green{background:var(--green-soft);color:var(--green);border-color:rgba(16,185,129,0.2)}
+.algo-tag.purple{background:var(--purple-soft);color:var(--purple);border-color:rgba(139,92,246,0.2)}
+.algo-tag.orange{background:var(--orange-soft);color:var(--orange);border-color:rgba(245,158,11,0.2)}
+.algo-tag.cyan{background:var(--cyan-soft);color:var(--cyan);border-color:rgba(6,182,212,0.2)}
+.algo-subtitle{font-size:0.9rem;color:var(--text-dim);margin-bottom:12px}
+.algo-kicker{padding:10px 14px;border-left:3px solid var(--accent);background:rgba(99,102,241,0.04);border-radius:0 8px 8px 0;font-size:0.92rem;color:var(--text);margin-bottom:16px}
+.algo-body{padding:0 24px 24px}
+.facts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0}
+.fact{padding:14px 0;border-top:1px solid var(--border)}
+.fact-label{font-size:0.78rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-dim);font-weight:600;margin-bottom:4px}
+.fact-value{font-size:0.9rem;color:var(--text)}
+
+/* Bullet stack */
+.bullet-stack{display:grid;gap:0}
+.bullet-item{padding:14px 0;border-top:1px solid var(--border)}
+.bullet-item strong{display:block;margin-bottom:4px;color:var(--text-bright);font-size:0.92rem}
+.bullet-item p{color:var(--text-muted);font-size:0.9rem}
+
+/* Formula */
+.formula-box{border:1px solid var(--border);border-radius:var(--radius-sm);margin:16px 0;overflow:hidden}
+.formula-toggle{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;cursor:pointer;background:var(--surface);color:var(--text);font-weight:600;font-size:0.92rem;border:none;width:100%;text-align:left}
+.formula-toggle:hover{background:rgba(30,41,59,0.8)}
+.formula-toggle .arrow{transition:transform 0.2s;color:var(--text-dim)}
+.formula-box.open .formula-toggle .arrow{transform:rotate(180deg)}
+.formula-content{display:none;padding:16px;background:rgba(17,24,39,0.6)}
+.formula-box.open .formula-content{display:block}
+.formula-code{padding:14px;border-radius:8px;background:rgba(15,23,42,0.8);overflow-x:auto;font-family:"SF Mono","Fira Code","Consolas",monospace;font-size:0.88rem;line-height:1.6;color:#c4b5fd;border:1px solid var(--border)}
+
+/* Images */
+.img-container{margin:16px 0;border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;background:rgba(255,255,255,0.02)}
+.img-container img{width:100%;display:block}
+.img-caption{padding:10px 14px;font-size:0.82rem;color:var(--text-dim);border-top:1px solid var(--border)}
+
+/* Comparison table */
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius-sm);margin:16px 0}
+table{border-collapse:collapse;width:100%;min-width:800px}
+th,td{padding:12px 14px;border-bottom:1px solid var(--border);text-align:left;font-size:0.88rem;vertical-align:top}
+th{background:var(--surface);color:var(--text-bright);font-weight:600;position:sticky;top:0;z-index:1}
+tbody tr:hover{background:rgba(99,102,241,0.03)}
+.badge{display:inline-flex;padding:4px 8px;border-radius:999px;font-size:0.75rem;font-weight:600}
+.badge-green{background:var(--green-soft);color:var(--green)}
+.badge-orange{background:var(--orange-soft);color:var(--orange)}
+.badge-red{background:var(--red-soft);color:var(--red)}
+
+/* Timeline */
+.timeline{position:relative;padding:20px 0 20px 30px}
+.timeline::before{content:'';position:absolute;left:10px;top:0;bottom:0;width:2px;background:linear-gradient(to bottom,var(--accent),var(--purple),var(--cyan))}
+.timeline-item{position:relative;padding:0 0 28px 24px}
+.timeline-item::before{content:'';position:absolute;left:-24px;top:6px;width:12px;height:12px;border-radius:50%;border:2px solid var(--accent);background:var(--bg)}
+.timeline-item:nth-child(even)::before{border-color:var(--purple)}
+.timeline-item:nth-child(3n)::before{border-color:var(--cyan)}
+.timeline-date{font-size:0.8rem;color:var(--text-dim);margin-bottom:4px}
+.timeline-name{font-size:1rem;font-weight:700;color:var(--text-bright)}
+.timeline-desc{font-size:0.88rem;color:var(--text-muted);margin-top:4px}
+
+/* Two column */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+
+/* Callout */
+.callout{padding:16px 18px;border-radius:var(--radius-sm);border-left:3px solid var(--accent);background:rgba(99,102,241,0.04);margin:16px 0}
+.callout.warn{border-color:var(--orange);background:rgba(245,158,11,0.04)}
+.callout.success{border-color:var(--green);background:rgba(16,185,129,0.04)}
+.callout p{color:var(--text-muted);font-size:0.92rem}
+.callout strong{color:var(--text-bright)}
+
+/* Links */
+.ref-link{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-size:0.8rem;color:var(--text-muted);transition:all 0.2s;margin:4px 4px 4px 0}
+.ref-link:hover{border-color:var(--accent-border);color:var(--accent);background:var(--accent-soft)}
+
+/* Tab toggle */
+.tab-toggle{display:inline-flex;padding:3px;border-radius:999px;background:var(--surface);border:1px solid var(--border);gap:3px;margin-bottom:16px}
+.tab-btn{padding:7px 14px;border:none;border-radius:999px;background:transparent;color:var(--text-dim);font-size:0.85rem;cursor:pointer;transition:all 0.2s;font-family:inherit}
+.tab-btn.active{background:var(--accent-soft);color:var(--accent)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* Footer */
+footer{border-top:1px solid var(--border);padding:28px 0;text-align:center;color:var(--text-dim);font-size:0.85rem}
+
+/* Reveal animation */
+.reveal{opacity:0;transform:translateY(16px);transition:opacity 0.5s,transform 0.5s}
+.reveal.visible{opacity:1;transform:none}
+
+/* Responsive */
+@media(max-width:900px){
+  .hero-grid,.grid-2{grid-template-columns:1fr}
+  .kpi-row{grid-template-columns:1fr 1fr}
+  .grid-3{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  .toc-row{gap:0}
+  .toc-chip{padding:10px 12px;font-size:0.8rem}
+  .algo-header,.algo-body{padding-left:16px;padding-right:16px}
+  .kpi-row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- Topbar -->
+<header class="topbar">
+<div class="shell">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html">
+      <div class="brand-icon">AI</div>
+      <div>
+        <div class="brand-text">AI Knowledge Hub</div>
+        <div class="brand-sub">LLM · 强化学习</div>
+      </div>
+    </a>
+    <div class="progress-wrap">
+      <span class="progress-label" id="progressText">0%</span>
+      <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+    </div>
+  </div>
+</div>
+<div class="shell toc-bar">
+  <nav class="toc-row">
+    <a class="toc-chip" href="#overview">概览</a>
+    <a class="toc-chip" href="#timeline">时间线</a>
+    <a class="toc-chip" href="#ppo">PPO</a>
+    <a class="toc-chip" href="#dpo">DPO</a>
+    <a class="toc-chip" href="#grpo">GRPO</a>
+    <a class="toc-chip" href="#dapo">DAPO</a>
+    <a class="toc-chip" href="#drgrpo">Dr.GRPO</a>
+    <a class="toc-chip" href="#gpg">GPG</a>
+    <a class="toc-chip" href="#gmpo">GMPO</a>
+    <a class="toc-chip" href="#cispo">CISPO</a>
+    <a class="toc-chip" href="#gfpo">GFPO</a>
+    <a class="toc-chip" href="#gspo">GSPO</a>
+    <a class="toc-chip" href="#sapo">SAPO</a>
+    <a class="toc-chip" href="#gdpo">GDPO</a>
+    <a class="toc-chip" href="#compare">对比</a>
+  </nav>
+</div>
+</header>
+
+<main class="shell">
+
+<!-- Breadcrumb -->
+<div class="breadcrumb">
+  <a href="../index.html">首页</a> <span>/</span>
+  <a href="index.html">LLM</a> <span>/</span>
+  <span>强化学习</span>
+</div>
+
+<!-- Hero -->
+<section class="hero reveal" id="overview">
+  <span class="hero-eyebrow">📘 2026.03 版 · 持续更新</span>
+  <h1>大模型 RL 算法总结</h1>
+  <p class="hero-desc">
+    系统回顾大模型强化学习的核心算法演化路径：从 PPO 到 GRPO 开启的 value-free 路线，再到 DAPO、Dr.GRPO、GPG、GMPO、CISPO、GFPO、GSPO、SAPO、GDPO 等后续工作，清晰梳理每个算法的动机、核心改进与适用场景。
+  </p>
+  <div class="hero-meta">
+    <span class="meta-pill"><strong>基线</strong> PPO / GRPO</span>
+    <span class="meta-pill"><strong>覆盖</strong> 12 个算法</span>
+    <span class="meta-pill"><strong>路线</strong> Value-free → Sequence-level → 工程优化</span>
+  </div>
+  <div class="hero-grid">
+    <div class="hero-panel">
+      <h3>核心演化主线</h3>
+      <ul>
+        <li><strong>PPO → GRPO：</strong>去掉 Critic/Value Model，用组内相对奖励估计优势</li>
+        <li><strong>GRPO → DAPO/Dr.GRPO：</strong>修正长度偏置、熵坍塌、梯度稀释等问题</li>
+        <li><strong>GRPO → GSPO：</strong>从 token-level 到 sequence-level 重要性采样</li>
+        <li><strong>工程实践：</strong>CISPO 保留梯度、GFPO 多采样筛选、SAPO 软截断</li>
+      </ul>
+    </div>
+    <div>
+      <div class="kpi-row">
+        <div class="kpi-card"><div class="kpi-num">12</div><div class="kpi-label">算法详解</div></div>
+        <div class="kpi-card"><div class="kpi-num">3</div><div class="kpi-label">大类方向</div></div>
+        <div class="kpi-card"><div class="kpi-num">18+</div><div class="kpi-label">原始论文</div></div>
+      </div>
+      <div class="callout" style="margin-top:16px">
+        <p><strong>阅读建议：</strong>先理解 PPO → GRPO 的核心转折，再按需阅读各改进算法。每张卡片提供"动机 → 实现 → 公式"三层结构，支持由浅入深。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Timeline -->
+<section class="section reveal" id="timeline">
+  <div class="section-head">
+    <h2>📅 算法演化时间线</h2>
+    <p>从 PPO 到最新的 GDPO，大模型 RL 算法的关键节点一目了然。</p>
+  </div>
+  <div class="grid-2">
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="timeline-date">2017</div>
+        <div class="timeline-name">PPO</div>
+        <div class="timeline-desc">近端策略优化，RLHF 的奠基算法，Actor-Critic 框架</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-date">2023-05</div>
+        <div class="timeline-name">DPO</div>
+        <div class="timeline-desc">直接偏好优化，绕过奖励建模，用分类损失直接优化偏好对</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-date">2024-02-05</div>
+        <div class="timeline-name">GRPO</div>
+        <div class="timeline-desc">移除 Value Model，用组内相对奖励估计优势，开启 value-free 主线</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-date">2025-03-18</div>
+        <div class="timeline-name">DAPO</div>
+        <div class="timeline-desc">从 clip、采样、loss 聚合、overlong 四处修正 GRPO</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-date">2025-03-26</div>
+        <div class="timeline-name">Dr.GRPO</div>
+        <div class="timeline-desc">修正 GRPO 的长度偏置与难度偏差</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-date">2025-04</div>
+        <div class="timeline-name">GPG</div>
+        <div class="timeline-desc">修正无效样本的梯度偏差，提出 AGE 纠偏因子</div>
+      </div>
+    </div>
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="timeline-date">2025-07</div>
+        <div class="timeline-name">GMPO</div>
+        <div class="timeline-desc">用几何平均替代算术平均，修正离群奖励影响</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-date">2025</div>
+        <div class="timeline-name">CISPO</div>
+        <div class="timeline-desc">MiniMax-M1 使用，避免 CLIP 丢弃重要 token 梯度</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-date">2025</div>
+        <div class="timeline-name">GFPO</div>
+        <div class="timeline-desc">多采样+拒绝采样，筛选简洁高质子集训练</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-date">2025-07-24</div>
+        <div class="timeline-name">GSPO</div>
+        <div class="timeline-desc">Sequence-level 重要性采样，对齐 Reward 粒度，MoE 友好</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-date">2025-12</div>
+        <div class="timeline-name">SAPO</div>
+        <div class="timeline-desc">软置信区域代替硬截断，非对称温度设计</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-date">2026-01</div>
+        <div class="timeline-name">GDPO</div>
+        <div class="timeline-desc">解耦归一化修正优势值分辨率偏差</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== PPO ========== -->
+<section class="section reveal" id="ppo">
+  <div class="algo-card">
+    <div class="algo-header">
+      <div class="algo-title-row">
+        <h3>1. PPO：近端策略优化</h3>
+        <span class="algo-tag green">Baseline</span>
+        <span class="algo-tag purple">Actor-Critic</span>
+      </div>
+      <div class="algo-subtitle">Proximal Policy Optimization · RLHF 奠基算法</div>
+      <div class="algo-kicker">用裁剪目标函数来约束策略更新幅度，以低成本实现稳定高效的训练</div>
+    </div>
+    <div class="algo-body">
+
+      <div class="tab-toggle" data-group="ppo">
+        <button class="tab-btn active" data-tab="quick">核心要点</button>
+        <button class="tab-btn" data-tab="deep">深入细节</button>
+      </div>
+
+      <div class="tab-panel active" data-group="ppo" data-panel="quick">
+        <div class="facts-grid">
+          <div class="fact"><div class="fact-label">涉及模型</div><div class="fact-value">Reference Model、Reward Model、Policy Model、Value Model（共4个）</div></div>
+          <div class="fact"><div class="fact-label">运行流程</div><div class="fact-value">Reward Modeling → Rollout → Evaluation → Optimization</div></div>
+          <div class="fact"><div class="fact-label">核心特点</div><div class="fact-value">Clipped surrogate objective 约束策略更新幅度</div></div>
+        </div>
+        <div class="img-container">
+          <img src="../assets/images/PPOALL.png" alt="PPO涉及的4个模型" loading="lazy">
+          <div class="img-caption">PPO 涉及的4个模型：Reference Model、Reward Model、Policy Model、Value Model</div>
+        </div>
+        <div class="bullet-stack">
+          <div class="bullet-item">
+            <strong>Reference Model</strong>
+            <p>用参数冻结的SFT模型初始化，通过KL散度约束Ref模型和Policy模型分布的差异不要过大。</p>
+          </div>
+          <div class="bullet-item">
+            <strong>Reward Model</strong>
+            <p>用于评估 policy_model 生成的响应，一般在 Sequence-Level 输出一个标量打分。</p>
+          </div>
+          <div class="bullet-item">
+            <strong>Policy Model</strong>
+            <p>目标训练的模型，即强化学习中负责执行动作的部分。</p>
+          </div>
+          <div class="bullet-item">
+            <strong>Value Model</strong>
+            <p>给出在每一个状态 S_t 下，总奖励 V_t 的估计（预测），一般通过增加Value Head实现。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-group="ppo" data-panel="deep">
+        <h4 style="color:var(--text-bright);margin-bottom:12px">PPO 目标函数</h4>
+        <p style="color:var(--text-muted);font-size:0.92rem;margin-bottom:12px">在约束策略更新幅度不过大的前提下，最大化优势函数：</p>
+        <div class="formula-code">$$J_{PPO}(\theta) = \mathbb{E}\left[\min\left(\frac{\pi_\theta(a|s)}{\pi_{\theta_{old}}(a|s)} A^{\pi_{\theta_{old}}}(s,a), \text{clip}\left(\frac{\pi_\theta(a|s)}{\pi_{\theta_{old}}(a|s)}, 1-\epsilon, 1+\epsilon\right) A^{\pi_{\theta_{old}}}(s,a)\right)\right]$$</div>
+        <div class="bullet-stack" style="margin-top:16px">
+          <div class="bullet-item">
+            <strong>重要性采样比率</strong>
+            <p>$$\frac{\pi_\theta(a|s)}{\pi_{\theta_{old}}(a|s)}$$ 表示同一个动作在新旧策略下的概率比例。</p>
+          </div>
+          <div class="bullet-item">
+            <strong>Critic Loss</strong>
+            <p>$$L_{critic} = \mathbb{E}[(V_{\theta_v}(s_t) - V_{target}(s_t))^2]$$ 修正 Value Model 预测的价值与目标价值的偏离程度。</p>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:16px">
+          <div class="img-container">
+            <img src="../assets/images/截屏2025-02-27_19.52.54.png" alt="PPO流程1" loading="lazy">
+          </div>
+          <div class="img-container">
+            <img src="../assets/images/截屏2025-02-27_20.07.01.png" alt="PPO流程2" loading="lazy">
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:12px">
+          <div class="img-container">
+            <img src="../assets/images/截屏2025-02-27_20.12.00.png" alt="PPO流程3" loading="lazy">
+          </div>
+          <div class="img-container">
+            <img src="../assets/images/截屏2025-02-28_16.47.01.png" alt="PPO流程4" loading="lazy">
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ========== DPO ========== -->
+<section class="section reveal" id="dpo">
+  <div class="algo-card">
+    <div class="algo-header">
+      <div class="algo-title-row">
+        <h3>2. DPO：直接偏好优化</h3>
+        <span class="algo-tag orange">Offline</span>
+        <span class="algo-tag cyan">Preference-based</span>
+      </div>
+      <div class="algo-subtitle">Direct Preference Optimization · 绕过奖励建模</div>
+      <div class="algo-kicker">通过分类损失直接在偏好对上优化策略，将 PPO 的4模型4流程简化为单模型离线训练</div>
+    </div>
+    <div class="algo-body">
+      <div class="facts-grid">
+        <div class="fact"><div class="fact-label">动机</div><div class="fact-value">PPO 过于复杂（4模型、4流程），DPO 用预收集的 pairwise 数据直接优化</div></div>
+        <div class="fact"><div class="fact-label">数据格式</div><div class="fact-value">prompt + chosen + rejected 三元组</div></div>
+        <div class="fact"><div class="fact-label">优化目标</div><div class="fact-value">最大化 chosen 与 rejected 的评分差值</div></div>
+      </div>
+      <div class="formula-box" id="dpo-formula">
+        <button class="formula-toggle" onclick="this.parentElement.classList.toggle('open')">
+          <span>📐 DPO 损失函数</span><span class="arrow">▼</span>
+        </button>
+        <div class="formula-content">
+          <div class="formula-code">$$\mathcal{L}_{DPO}(\pi_\theta;\pi_{ref}) = -\mathbb{E}_{(x,y_w,y_l)\sim\mathcal{D}}\left[\log\sigma\left(\beta\log\frac{\pi_\theta(y_w|x)}{\pi_{ref}(y_w|x)} - \beta\log\frac{\pi_\theta(y_l|x)}{\pi_{ref}(y_l|x)}\right)\right]$$</div>
+          <div class="bullet-stack" style="margin-top:12px">
+            <div class="bullet-item"><strong>对偏好结果 y_w</strong><p>期望 π_θ(y_w|x) 越大越好</p></div>
+            <div class="bullet-item"><strong>对非偏好结果 y_l</strong><p>期望 π_θ(y_l|x) 越小越好</p></div>
+            <div class="bullet-item"><strong>参考模型加权</strong><p>如果参考模型本身分类错误，给予更大的奖励系数进行纠偏</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== GRPO ========== -->
+<section class="section reveal" id="grpo">
+  <div class="algo-card">
+    <div class="algo-header">
+      <div class="algo-title-row">
+        <h3>3. GRPO：组相对策略优化</h3>
+        <span class="algo-tag green">Value-free</span>
+        <span class="algo-tag purple">DeepSeek</span>
+      </div>
+      <div class="algo-subtitle">Group Relative Policy Optimization · DeepSeek Math / R1 核心算法</div>
+      <div class="algo-kicker">移除 Value Model，用组内相对奖励估计优势，开启 value-free RL for reasoning 主线</div>
+    </div>
+    <div class="algo-body">
+
+      <div class="tab-toggle" data-group="grpo">
+        <button class="tab-btn active" data-tab="quick">核心要点</button>
+        <button class="tab-btn" data-tab="deep">深入细节</button>
+      </div>
+
+      <div class="tab-panel active" data-group="grpo" data-panel="quick">
+        <div class="facts-grid">
+          <div class="fact"><div class="fact-label">核心改动</div><div class="fact-value">移除 Value Model，显著降低推理时内存与时间开销</div></div>
+          <div class="fact"><div class="fact-label">优势估计</div><div class="fact-value">Group 间 reward 比较定义优势值（组内相对奖励）</div></div>
+          <div class="fact"><div class="fact-label">留下的问题</div><div class="fact-value">长度偏置、采样效率低、token-level 噪声</div></div>
+        </div>
+        <div class="callout">
+          <p><strong>关键直觉：</strong>对同一 prompt 采样 G 个答案，用组内相对奖励构造优势 A_i。比组内平均更好的给正优势，反之给负优势。</p>
+        </div>
+        <div class="img-container">
+          <img src="../assets/images/截屏2025-02-09_22.41.49.png" alt="GRPO vs PPO" loading="lazy">
+          <div class="img-caption">GRPO 相对 PPO 的核心改动：移除 Value Model</div>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-group="grpo" data-panel="deep">
+        <p style="color:var(--text-muted);font-size:0.92rem;margin-bottom:12px">对于每一个问题 q，GRPO 从旧策略采样一组完整输出，之后优化：</p>
+        <div class="formula-code">$$\mathcal{J}_{GRPO}(\theta) = \mathbb{E}\left[\frac{1}{G}\sum_{i=1}^{G}\frac{1}{|o_i|}\sum_{t=1}^{|o_i|}\left\{\min\left[\frac{\pi_\theta(o_{i,t}|q,o_{i,<t})}{\pi_{\theta_{old}}(o_{i,t}|q,o_{i,<t})}\hat{A}_{i,t}, \text{clip}(\cdots)\hat{A}_{i,t}\right] - \beta\mathbb{D}_{KL}[\pi_\theta||\pi_{ref}]\right\}\right]$$</div>
+        <div class="callout" style="margin-top:16px">
+          <p><strong>优势函数计算：</strong>$$A_i = \frac{r_i - \text{mean}(\{r_1, ..., r_G\})}{\text{std}(\{r_1, ..., r_G\})}$$</p>
+        </div>
+        <div class="img-container" style="margin-top:16px">
+          <img src="../assets/images/Gh5KEU-WMAAhK6F.jpg" alt="GRPO采样过程" loading="lazy">
+          <div class="img-caption">GRPO 组内采样与优势估计过程示意</div>
+        </div>
+        <div class="bullet-stack" style="margin-top:16px">
+          <div class="bullet-item"><strong>与 PPO 的区别 1</strong><p>求优势函数是在 Group 里的所有 sample 之间进行平均，而不是 PPO 在一个 sample 中的多个 token 进行平均。</p></div>
+          <div class="bullet-item"><strong>与 PPO 的区别 2</strong><p>Solution-level 的 Reward 非常自然（只有 reasoning 结束输出答案后才能评价），因此要训练好 Value Model 十分困难。</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== DAPO ========== -->
+<section class="section reveal" id="dapo">
+  <div class="algo-card">
+    <div class="algo-header">
+      <div class="algo-title-row">
+        <h3>4. DAPO：解决 GRPO 的训练不稳定问题</h3>
+        <span class="algo-tag orange">GRPO 改进</span>
+        <span class="algo-tag cyan">工程实践</span>
+      </div>
+      <div class="algo-subtitle">Decoupled Clip and Dynamic Sampling Policy Optimization</div>
+      <div class="algo-kicker">从 clip、sampling、loss aggregation 和 reward shaping 四处系统修正 GRPO</div>
+    </div>
+    <div class="algo-body">
+      <div class="callout warn">
+        <p><strong>GRPO 存在的三大问题：</strong>① 熵坍塌（策略熵急剧下降）② 梯度消失（全对/全错 group 无有效梯度）③ 截断样本奖励噪声</p>
+      </div>
+      <div class="facts-grid">
+        <div class="fact"><div class="fact-label">Clip-Higher</div><div class="fact-value">不对称截断，允许更大探索空间，鼓励低概率 token 获得高优势</div></div>
+        <div class="fact"><div class="fact-label">Dynamic Sampling</div><div class="fact-value">保证每次采样 reward 不全 0 或全 1，避免无效 group</div></div>
+        <div class="fact"><div class="fact-label">Token-Level PG Loss</div><div class="fact-value">分母改为全局有效 token 总数，防止长序列梯度稀释</div></div>
+        <div class="fact"><div class="fact-label">Overlong Reward Shaping</div><div class="fact-value">过长样本过滤 + 软过长惩罚机制</div></div>
+      </div>
+      <div class="formula-box">
+        <button class="formula-toggle" onclick="this.parentElement.classList.toggle('open')">
+          <span>📐 DAPO 目标函数</span><span class="arrow">▼</span>
+        </button>
+        <div class="formula-content">
+          <div class="formula-code">$$\mathcal{J}_{DAPO}(\theta) = \mathbb{E}\left[\frac{1}{\sum_{i=1}^{G}|o_i|}\sum_{i=1}^{G}\sum_{t=1}^{|o_i|}\min\left(r_{i,t}(\theta)\hat{A}_{i,t}, \text{clip}(r_{i,t}(\theta), 1-\varepsilon_{low}, 1+\varepsilon_{high})\hat{A}_{i,t}\right)\right]$$</div>
+          <p style="margin-top:12px;color:var(--text-muted);font-size:0.88rem">约束条件：$$0 < |\{o_i | \text{is\_equivalent}(a, o_i)\}| < G$$</p>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:16px">
+        <div class="img-container">
+          <img src="../assets/images/截屏2025-09-26_02.17.08.png" alt="Clip-Higher 效果" loading="lazy">
+          <div class="img-caption">Clip-Higher 策略对熵坍塌的缓解效果</div>
+        </div>
+        <div class="img-container">
+          <img src="../assets/images/截屏2025-11-21_01.52.46.png" alt="DAPO消融实验" loading="lazy">
+          <div class="img-caption">DAPO 消融实验：每个改进方法都有提升</div>
+        </div>
+      </div>
+      <a class="ref-link" href="https://arxiv.org/abs/2503.14476" target="_blank">📄 DAPO Paper</a>
+      <a class="ref-link" href="https://dapo-sia.github.io/" target="_blank">🌐 Official Project</a>
+    </div>
+  </div>
+</section>
+
+<!-- ========== Dr.GRPO ========== -->
+<section class="section reveal" id="drgrpo">
+  <div class="algo-card">
+    <div class="algo-header">
+      <div class="algo-title-row">
+        <h3>5. Dr.GRPO：修正 GRPO 的优势估计偏差</h3>
+        <span class="algo-tag orange">偏差修正</span>
+      </div>
+      <div class="algo-subtitle">Done Right GRPO · 与 DAPO 同期工作</div>
+      <div class="algo-kicker">把"长度偏置"从模糊经验变成了明确诊断，修正响应长度偏差和问题难度偏差</div>
+    </div>
+    <div class="algo-body">
+      <div class="callout warn">
+        <p><strong>两类偏差来源：</strong><br>
+        ① <strong>响应长度偏差：</strong>正确短回答梯度更大，错误长回答惩罚更小<br>
+        ② <strong>问题难度偏差：</strong>标准差较低的简单/困难问题获得过大权重</p>
+      </div>
+      <div class="img-container">
+        <img src="../assets/images/截屏2025-11-21_02.41.48.png" alt="Dr.GRPO偏差分析" loading="lazy">
+        <div class="img-caption">Dr.GRPO 对 GRPO 两类偏差的分析</div>
+      </div>
+      <div class="callout success" style="margin-top:16px">
+        <p><strong>修正方案：</strong>移除长度归一化项 |o_i| 和奖励标准差缩放项 std(...)。简化后优势为：$$\hat{A}_{i,t} = R(q, o_i) - \text{mean}(\{R(q, o_1), ..., R(q, o_G)\})$$</p>
+      </div>
+      <a class="ref-link" href="https://arxiv.org/abs/2503.20783" target="_blank">📄 Dr.GRPO Paper</a>
+    </div>
+  </div>
+</section>
+
+<!-- ========== GPG ========== -->
+<section class="section reveal" id="gpg">
+  <div class="algo-card">
+    <div class="algo-header">
+      <div class="algo-title-row">
+        <h3>6. GPG：修正无效样本带来的梯度偏差</h3>
+        <span class="algo-tag orange">梯度纠偏</span>
+      </div>
+      <div class="algo-subtitle">Group Policy Gradient</div>
+      <div class="algo-kicker">直接优化原始目标函数，提出 AGE（Accurate Gradient Estimation）纠偏因子</div>
+    </div>
+    <div class="algo-body">
+      <div class="callout warn">
+        <p><strong>动机：</strong>全对或全错的响应样本贡献梯度为 0，但仍占 batch 大小，导致有效梯度被稀释。GPG 认为 Dr.GRPO 去掉标准差过于草率。</p>
+      </div>
+      <div class="facts-grid">
+        <div class="fact"><div class="fact-label">核心机制</div><div class="fact-value">AGE 纠偏因子 α = B/(B-M)，其中 M 为无效样本数</div></div>
+        <div class="fact"><div class="fact-label">归一化</div><div class="fact-value">保留标准差归一化（不同于 Dr.GRPO），但通过 α 纠偏</div></div>
+      </div>
+      <div class="img-container" style="margin-top:16px">
+        <img src="../assets/images/截屏2026-03-02_00.16.37.png" alt="GPG效果" loading="lazy">
+        <div class="img-caption">GPG 的 AGE 纠偏效果</div>
+      </div>
+      <a class="ref-link" href="https://arxiv.org/abs/2504.02546" target="_blank">📄 GPG Paper</a>
+    </div>
+  </div>
+</section>
+
+<!-- Summary table after GPG -->
+<section class="section reveal">
+  <div class="card">
+    <h3>📊 到目前为止的算法损失函数与优势估计对比</h3>
+    <div class="img-container" style="margin-top:12px">
+      <img src="../assets/images/截屏2025-11-21_02.53.19.png" alt="算法对比表" loading="lazy">
+      <div class="img-caption">PPO、GRPO、DAPO、Dr.GRPO、GPG 的损失函数和优势估计方法对比</div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== GMPO ========== -->
+<section class="section reveal" id="gmpo">
+  <div class="algo-card">
+    <div class="algo-header">
+      <div class="algo-title-row">
+        <h3>7. GMPO：利用几何平均修正离群奖励</h3>
+        <span class="algo-tag purple">鲁棒性</span>
+      </div>
+      <div class="algo-subtitle">Geometric-Mean Policy Optimization</div>
+      <div class="algo-kicker">用几何平均值替代算术平均值，拉平异常奖励对优化方向的影响</div>
+    </div>
+    <div class="algo-body">
+      <div class="callout warn">
+        <p><strong>动机：</strong>GRPO 用响应长度 |o_i| 项做算术平均对异常值（outliers）非常敏感，极端的重要性采样比率或优势值会导致策略更新不稳定。</p>
+      </div>
+      <div class="formula-box">
+        <button class="formula-toggle" onclick="this.parentElement.classList.toggle('open')">
+          <span>📐 GMPO 目标函数</span><span class="arrow">▼</span>
+        </button>
+        <div class="formula-content">
+          <div class="formula-code">$$\mathcal{J}_{GMPO}(\pi_\theta) = \frac{1}{G}\sum_{i=1}^{G}\left\{\prod_{t=1}^{|o_i|}|\min[\rho_{i,t}(\theta)\hat{A}_i, \text{clip}(\rho_{i,t}(\theta), \varepsilon_{low}, \varepsilon_{high})\hat{A}_i]|\right\}^{\frac{1}{|o_i|}} \cdot \text{sgn}(\hat{A}_i)$$</div>
+          <p style="margin-top:10px;color:var(--text-muted);font-size:0.88rem">其中 ρ 为重要性采样系数，sgn 为符号函数。几何平均使得重要性比率保持在更稳定的范围内。</p>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:16px">
+        <div class="img-container">
+          <img src="../assets/images/截屏2026-03-02_00.58.04.png" alt="GMPO动机" loading="lazy">
+          <div class="img-caption">算术平均对异常值的敏感性</div>
+        </div>
+        <div class="img-container">
+          <img src="../assets/images/截屏2026-03-02_01.02.45.png" alt="GMPO效果" loading="lazy">
+          <div class="img-caption">GMPO 使重要性比率保持更稳定</div>
+        </div>
+      </div>
+      <a class="ref-link" href="https://arxiv.org/abs/2507.20673" target="_blank">📄 GMPO Paper</a>
+    </div>
+  </div>
+</section>
+
+<!-- ========== CISPO ========== -->
+<section class="section reveal" id="cispo">
+  <div class="algo-card">
+    <div class="algo-header">
+      <div class="algo-title-row">
+        <h3>8. CISPO：避免 CLIP 丢弃重要 Token 梯度</h3>
+        <span class="algo-tag cyan">MiniMax-M1</span>
+        <span class="algo-tag orange">梯度保留</span>
+      </div>
+      <div class="algo-subtitle">Clipped Importance Sampling Policy Optimization</div>
+      <div class="algo-kicker">显式避免丢弃 token 梯度，内在维持熵在合理范围——关键反思 token 不再被 clip 掉</div>
+    </div>
+    <div class="algo-body">
+      <div class="callout warn">
+        <p><strong>核心发现：</strong>与反思行为相关的 token（如 "However"、"Recheck"、"Wait"）在词表中概率较低，在第一次 on-policy 更新后就会被 clipping 掉，无法在后续 off-policy 更新中贡献梯度。</p>
+      </div>
+      <div class="img-container">
+        <img src="../assets/images/截屏2026-03-02_01.28.34.png" alt="CISPO对比" loading="lazy">
+        <div class="img-caption">GRPO、DAPO、CISPO 的训练效率（上限）比较</div>
+      </div>
+      <div class="formula-box">
+        <button class="formula-toggle" onclick="this.parentElement.classList.toggle('open')">
+          <span>📐 CISPO 目标函数</span><span class="arrow">▼</span>
+        </button>
+        <div class="formula-content">
+          <div class="formula-code">$$\mathcal{J}_{CISPO}(\theta) = \mathbb{E}\left[\frac{1}{\sum_{i=1}^{G}|o_i|}\sum_{i=1}^{G}\sum_{t=1}^{|o_i|}\text{sg}(\hat{r}_{i,t}(\theta))\hat{A}_{i,t}\log\pi_\theta(o_{i,t}|q,o_{i,<t})\right]$$</div>
+          <p style="margin-top:10px;color:var(--text-muted);font-size:0.88rem">关键：由于 REINFORCE 中存在 log π_θ 项，即使重要性采样被裁剪，梯度仍然不为 0。还引入掩码 M_{i,t} 通过双阈值机制动态调整。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== GFPO ========== -->
+<section class="section reveal" id="gfpo">
+  <div class="algo-card">
+    <div class="algo-header">
+      <div class="algo-title-row">
+        <h3>9. GFPO：多采样少思考</h3>
+        <span class="algo-tag green">Rejection Sampling</span>
+      </div>
+      <div class="algo-subtitle">GFPO · 拒绝采样 + GRPO</div>
+      <div class="algo-kicker">训练时多采样，筛选"简洁性"子集，只在该子集内使用 GRPO——抑制冗长推理</div>
+    </div>
+    <div class="algo-body">
+      <div class="callout warn">
+        <p><strong>动机：</strong>RLVR 模式训练的模型为了拿"正确奖励"生成冗长答案，但大部分长答案不能提升正确性。在 72% 的 AIME25 问题中，较长回答更容易是错误的。</p>
+      </div>
+      <div class="bullet-stack">
+        <div class="bullet-item"><strong>Step 1：多采样</strong><p>对每个回答 o_i 计算评分，按给定排序方向排序</p></div>
+        <div class="bullet-item"><strong>Step 2：筛选</strong><p>从排序后的前 k 个中构造保留集合，构造 0/1 掩码</p></div>
+        <div class="bullet-item"><strong>Step 3：训练</strong><p>只在掩码 m 下计算优势，用筛选后的简洁子集进行 GRPO 训练</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== GSPO ========== -->
+<section class="section reveal" id="gspo">
+  <div class="algo-card">
+    <div class="algo-header">
+      <div class="algo-title-row">
+        <h3>10. GSPO：面向 MoE 架构的重要性采样对齐</h3>
+        <span class="algo-tag purple">Sequence-level</span>
+        <span class="algo-tag cyan">MoE 友好</span>
+      </div>
+      <div class="algo-subtitle">Group Sequence Policy Optimization · Qwen 团队</div>
+      <div class="algo-kicker">把重要性采样从 token-level 提升到 sequence-level，对齐 Reward 的粒度——范式级改变</div>
+    </div>
+    <div class="algo-body">
+      <div class="callout">
+        <p><strong>核心洞察：</strong>Reward 是 sequence-level 的，但之前所有方法的重要性采样都是 per-token 的——两者粒度不对齐。在 MoE 中，新旧策略可能激活不同 Expert，进一步放大 per-token 噪声。</p>
+      </div>
+      <div class="formula-box open">
+        <button class="formula-toggle" onclick="this.parentElement.classList.toggle('open')">
+          <span>📐 GSPO 目标函数</span><span class="arrow">▼</span>
+        </button>
+        <div class="formula-content">
+          <div class="formula-code">$$\mathcal{J}_{GSPO}(\theta) = \mathbb{E}\left[\frac{1}{G}\sum_{i=1}^{G}\min\left(s_i(\theta)\hat{A}_i, \text{clip}(s_i(\theta), 1-\varepsilon, 1+\varepsilon)\hat{A}_i\right)\right]$$</div>
+          <p style="margin-top:12px;color:var(--text-muted);font-size:0.88rem"><strong>序列级重要性比率（长度归一化）：</strong></p>
+          <div class="formula-code" style="margin-top:8px">$$s_i(\theta) = \left(\frac{\pi_\theta(y_i|x)}{\pi_{\theta_{old}}(y_i|x)}\right)^{\frac{1}{|y_i|}} = \exp\left(\frac{1}{|y_i|}\sum_{t=1}^{|y_i|}\log\frac{\pi_\theta(y_{i,t}|x,y_{i,<t})}{\pi_{\theta_{old}}(y_{i,t}|x,y_{i,<t})}\right)$$</div>
+        </div>
+      </div>
+      <div class="facts-grid" style="margin-top:16px">
+        <div class="fact"><div class="fact-label">关键改动</div><div class="fact-value">token ratio r_{i,t} → sequence ratio s_i（长度归一化）</div></div>
+        <div class="fact"><div class="fact-label">MoE 优势</div><div class="fact-value">sequence-level ratio 对单 token 路由波动不敏感</div></div>
+        <div class="fact"><div class="fact-label">工程价值</div><div class="fact-value">不再依赖 Routing Replay 等额外工程补丁</div></div>
+      </div>
+      <a class="ref-link" href="https://arxiv.org/abs/2507.18071" target="_blank">📄 GSPO Paper</a>
+      <a class="ref-link" href="https://qwenlm.github.io/blog/gspo/" target="_blank">📝 Qwen Blog</a>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SAPO ========== -->
+<section class="section reveal" id="sapo">
+  <div class="algo-card">
+    <div class="algo-header">
+      <div class="algo-title-row">
+        <h3>11. SAPO：软置信区域代替 CLIP 硬截断</h3>
+        <span class="algo-tag purple">Soft Trust Region</span>
+      </div>
+      <div class="algo-subtitle">Soft Adaptive Policy Optimization</div>
+      <div class="algo-kicker">通过 Sigmoid 衰减函数实现软截断，非对称温度设计平衡探索与稳定性</div>
+    </div>
+    <div class="algo-body">
+      <div class="callout warn">
+        <p><strong>动机：</strong>硬截断可能会抑制有效学习信号，导致稳定性与学习效率难以兼顾。</p>
+      </div>
+      <div class="img-container">
+        <img src="../assets/images/截屏2025-12-05_01.09.37.png" alt="SAPO对比" loading="lazy">
+        <div class="img-caption">左图：目标函数随重要性比率变化；右图：策略梯度系数随重要性比率变化</div>
+      </div>
+      <div class="facts-grid" style="margin-top:16px">
+        <div class="fact"><div class="fact-label">Token 级软置信区域</div><div class="fact-value">f(x) = σ(τ·(x-1)) · 4/τ，梯度在 r=1 时最大，偏离时平滑衰减</div></div>
+        <div class="fact"><div class="fact-label">非对称温度</div><div class="fact-value">τ_neg > τ_pos，负优势衰减更快，抑制不稳定性</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== GDPO ========== -->
+<section class="section reveal" id="gdpo">
+  <div class="algo-card">
+    <div class="algo-header">
+      <div class="algo-title-row">
+        <h3>12. GDPO：修正优势值分辨率偏差</h3>
+        <span class="algo-tag orange">解耦归一化</span>
+      </div>
+      <div class="algo-subtitle">GDPO · 多奖励场景的先归一化再加和</div>
+      <div class="algo-kicker">GRPO 先加和再归一化导致优势组合减少，GDPO 反转操作顺序，保留多 Reward 场景的分辨率</div>
+    </div>
+    <div class="algo-body">
+      <div class="callout warn">
+        <p><strong>动机：</strong>GRPO 直接将多个 Reward 加和归一化，导致优势值分辨率下降，引发奖励崩溃（Reward Collapse）。"优势值分辨率"——出现的优势组合越多，分辨率越高，能克服奖励稀疏问题。</p>
+      </div>
+      <div class="grid-2">
+        <div class="img-container">
+          <img src="../assets/images/截屏2026-01-13_00.37.23.png" alt="GDPO分辨率" loading="lazy">
+          <div class="img-caption">GRPO 的9种奖励组合只对应2种优势组合</div>
+        </div>
+        <div class="img-container">
+          <img src="../assets/images/截屏2026-01-13_01.05.43.png" alt="GDPO方案" loading="lazy">
+          <div class="img-caption">GDPO：先 group-wise 归一化，再加和，保留分辨率</div>
+        </div>
+      </div>
+      <div class="callout success" style="margin-top:16px">
+        <p><strong>实现要点：</strong>① 先进行同种奖励 group-wise normalization，再进行多奖励加和 ② 最后需要 batch-wise normalization 确保数值尺度稳定</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== Comparison Table ========== -->
+<section class="section reveal" id="compare">
+  <div class="section-head">
+    <h2>📊 算法全景对比</h2>
+    <p>横向对比 12 个算法的核心动机、改进方向和关键技术点。</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>算法</th>
+          <th>核心动机</th>
+          <th>改进方向</th>
+          <th>重要性采样粒度</th>
+          <th>是否需要 Value Model</th>
+          <th>关键创新</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>PPO</strong></td>
+          <td>稳定策略优化</td>
+          <td>Baseline</td>
+          <td>Token-level</td>
+          <td><span class="badge badge-red">需要</span></td>
+          <td>Clipped surrogate + GAE</td>
+        </tr>
+        <tr>
+          <td><strong>DPO</strong></td>
+          <td>简化 RLHF 流程</td>
+          <td>去除 RM</td>
+          <td>—</td>
+          <td><span class="badge badge-green">不需要</span></td>
+          <td>偏好对分类损失</td>
+        </tr>
+        <tr>
+          <td><strong>GRPO</strong></td>
+          <td>去除 Value Model</td>
+          <td>Value-free</td>
+          <td>Token-level</td>
+          <td><span class="badge badge-green">不需要</span></td>
+          <td>Group-relative advantage</td>
+        </tr>
+        <tr>
+          <td><strong>DAPO</strong></td>
+          <td>解决训练不稳定</td>
+          <td>GRPO 精修</td>
+          <td>Token-level</td>
+          <td><span class="badge badge-green">不需要</span></td>
+          <td>Clip-Higher + Dynamic Sampling + Token PG Loss</td>
+        </tr>
+        <tr>
+          <td><strong>Dr.GRPO</strong></td>
+          <td>修正优势偏差</td>
+          <td>偏差修正</td>
+          <td>Token-level</td>
+          <td><span class="badge badge-green">不需要</span></td>
+          <td>去除长度归一化 + std 缩放</td>
+        </tr>
+        <tr>
+          <td><strong>GPG</strong></td>
+          <td>修正无效样本偏差</td>
+          <td>梯度纠偏</td>
+          <td>Token-level</td>
+          <td><span class="badge badge-green">不需要</span></td>
+          <td>AGE 纠偏因子 α = B/(B-M)</td>
+        </tr>
+        <tr>
+          <td><strong>GMPO</strong></td>
+          <td>修正离群奖励</td>
+          <td>鲁棒性</td>
+          <td>Token-level (几何平均)</td>
+          <td><span class="badge badge-green">不需要</span></td>
+          <td>几何平均替代算术平均</td>
+        </tr>
+        <tr>
+          <td><strong>CISPO</strong></td>
+          <td>保留重要 token 梯度</td>
+          <td>梯度保留</td>
+          <td>Token-level</td>
+          <td><span class="badge badge-green">不需要</span></td>
+          <td>REINFORCE + Clipped IS + 掩码</td>
+        </tr>
+        <tr>
+          <td><strong>GFPO</strong></td>
+          <td>抑制冗长推理</td>
+          <td>采样筛选</td>
+          <td>Token-level</td>
+          <td><span class="badge badge-green">不需要</span></td>
+          <td>Rejection Sampling 筛简洁子集</td>
+        </tr>
+        <tr>
+          <td><strong>GSPO</strong></td>
+          <td>对齐 reward 粒度</td>
+          <td>Sequence-level</td>
+          <td><span class="badge badge-orange">Sequence-level</span></td>
+          <td><span class="badge badge-green">不需要</span></td>
+          <td>序列级 IS + 长度归一化</td>
+        </tr>
+        <tr>
+          <td><strong>SAPO</strong></td>
+          <td>替代硬截断</td>
+          <td>软置信区域</td>
+          <td>Token-level</td>
+          <td><span class="badge badge-green">不需要</span></td>
+          <td>Sigmoid 衰减 + 非对称温度</td>
+        </tr>
+        <tr>
+          <td><strong>GDPO</strong></td>
+          <td>修正优势分辨率</td>
+          <td>解耦归一化</td>
+          <td>Token-level</td>
+          <td><span class="badge badge-green">不需要</span></td>
+          <td>先归一化再加和 + batch-wise norm</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout" style="margin-top:20px">
+    <p><strong>总结：</strong>从 PPO 的 4 模型框架到 GRPO 的 value-free 突破，再到后续 11 个算法从不同维度修正 GRPO 的问题——长度偏置（Dr.GRPO）、训练稳定性（DAPO）、梯度有效性（GPG/CISPO）、离群鲁棒性（GMPO）、重要性采样粒度（GSPO）、截断策略（SAPO）、奖励分辨率（GDPO）——整个领域正在构建一套越来越完善的大模型 RL 训练方法论。</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="shell">
+    <p>AI Knowledge Hub © 2026 · 大模型 RL 算法总结（2026.03版）· 社区共建</p>
+  </div>
+</footer>
+
+<script>
+// Scroll progress
+const bar = document.getElementById('progressBar');
+const txt = document.getElementById('progressText');
+window.addEventListener('scroll', () => {
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  const p = h > 0 ? (window.scrollY / h) * 100 : 0;
+  bar.style.width = Math.min(p, 100) + '%';
+  txt.textContent = Math.round(Math.min(p, 100)) + '%';
+}, { passive: true });
+
+// TOC active
+const chips = document.querySelectorAll('.toc-chip');
+const sections = Array.from(chips).map(c => document.querySelector(c.getAttribute('href'))).filter(Boolean);
+const tocObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      chips.forEach(c => c.classList.toggle('active', c.getAttribute('href') === '#' + e.target.id));
+    }
+  });
+}, { rootMargin: '-20% 0px -60% 0px', threshold: 0.1 });
+sections.forEach(s => tocObs.observe(s));
+
+// Reveal
+const revObs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); revObs.unobserve(e.target); }});
+}, { threshold: 0.08 });
+document.querySelectorAll('.reveal').forEach(el => revObs.observe(el));
+
+// Tab toggles
+document.querySelectorAll('.tab-toggle').forEach(toggle => {
+  toggle.addEventListener('click', e => {
+    const btn = e.target.closest('.tab-btn');
+    if (!btn) return;
+    const group = toggle.dataset.group;
+    const tab = btn.dataset.tab;
+    toggle.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+    const card = toggle.closest('.algo-card') || toggle.closest('.algo-body')?.parentElement;
+    if (!card) return;
+    card.querySelectorAll(`.tab-panel[data-group="${group}"]`).forEach(p => p.classList.toggle('active', p.dataset.panel === tab));
+  });
+});
+
+// KaTeX render
+document.addEventListener('DOMContentLoaded', () => {
+  if (typeof renderMathInElement === 'function') {
+    renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false},
+      ],
+      throwOnError: false
+    });
+  }
+});
+// Fallback for deferred script
+window.addEventListener('load', () => {
+  if (typeof renderMathInElement === 'function') {
+    renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false},
+      ],
+      throwOnError: false
+    });
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>具身智能 · AI Knowledge Hub</title>
+<link rel="stylesheet" href="../../assets/css/common.css">
+<style>
+.topic-card {
+  position: relative;
+  transition: all 0.28s ease;
+}
+.topic-card.ready { border-left: 3px solid var(--accent); }
+.topic-card.coming { opacity: 0.55; }
+.topic-card.card-clickable:hover { transform: translateY(-3px); }
+.topic-name { font-size: 1.08rem; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+.topic-desc { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.65; }
+.topic-meta {
+  display: flex; gap: 14px; margin-top: 14px;
+  font-size: 0.82rem; color: var(--text-dim);
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="shell">
+    <div class="topbar-inner">
+      <a class="brand" href="../../index.html">
+        <div class="brand-icon">AI</div>
+        <div>
+          <div class="brand-text">AI Knowledge Hub</div>
+          <div class="brand-sub">AI 从业者的知识共享平台</div>
+        </div>
+      </a>
+    </div>
+  </div>
+</header>
+
+<div class="shell-narrow">
+  <div class="breadcrumb">
+    <a href="../../index.html">首页</a> <span class="sep">/</span> <span class="current">具身智能</span>
+  </div>
+</div>
+
+<div class="shell-narrow">
+  <div class="page-header">
+    <h1>🤖 具身智能</h1>
+    <p>从机器人学习到 VLA 基础模型，从仿真迁移到开放世界泛化，系统化梳理具身智能的关键技术与最新研究进展。</p>
+  </div>
+</div>
+
+<section class="section">
+  <div class="shell-narrow">
+    <div class="grid-auto">
+
+      <div class="card card-clickable topic-card ready" onclick="window.location.href='vla.html'">
+        <span class="badge badge-live">✦ 已上线</span>
+        <div class="topic-name" style="margin-top:10px">视觉-语言-动作模型（VLA）</div>
+        <div class="topic-desc">从 RT-1/RT-2 到 π0/HybridVLA，系统总结 VLA 模型的三大技术路线（自回归、扩散、流匹配）及其融合趋势。</div>
+        <div class="topic-meta">
+          <span>📄 11 个模型解析</span>
+          <span>🕐 2026.04 版</span>
+        </div>
+      </div>
+
+      <div class="card topic-card coming">
+        <span class="badge badge-soon">即将上线</span>
+        <div class="topic-name" style="margin-top:10px">仿真与 Sim2Real</div>
+        <div class="topic-desc">仿真平台、域随机化、Sim-to-Real 迁移方法及效果评估。</div>
+        <div class="topic-meta"><span>建设中</span></div>
+      </div>
+
+      <div class="card topic-card coming">
+        <span class="badge badge-soon">即将上线</span>
+        <div class="topic-name" style="margin-top:10px">操作技能学习</div>
+        <div class="topic-desc">抓取、推拉、插入、折叠等精细操作技能的学习与泛化。</div>
+        <div class="topic-meta"><span>建设中</span></div>
+      </div>
+
+      <div class="card topic-card coming">
+        <span class="badge badge-soon">即将上线</span>
+        <div class="topic-name" style="margin-top:10px">导航与规划</div>
+        <div class="topic-desc">视觉导航、语义地图构建、长程任务规划与多智能体协调。</div>
+        <div class="topic-meta"><span>建设中</span></div>
+      </div>
+
+      <div class="card topic-card coming">
+        <span class="badge badge-soon">即将上线</span>
+        <div class="topic-name" style="margin-top:10px">人形机器人</div>
+        <div class="topic-desc">全身运动控制、步态生成、灵巧手操作与人形机器人基础模型。</div>
+        <div class="topic-meta"><span>建设中</span></div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="shell">
+    <p>AI Knowledge Hub © 2026 · 社区共建的 AI 知识平台</p>
+  </div>
+</footer>
+
+</body>
+</html>

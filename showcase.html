@@ -1,0 +1,2390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GRPO 之后的代表算法学习网页</title>
+  <meta name="description" content="从 GRPO 到 REINFORCE++、DAPO、Dr.GRPO、VAPO、GSPO 的中文学习网页，含原始论文、官方项目页、官方博客与文档链接。" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-deep: #f6f9fc;
+      --paper: #ffffff;
+      --paper-strong: #ffffff;
+      --text: #11263d;
+      --muted: #55687c;
+      --line: rgba(17, 38, 61, 0.12);
+      --line-strong: rgba(17, 38, 61, 0.24);
+      --accent: #183b63;
+      --accent-soft: #eef4f9;
+      --accent-2: #31557d;
+      --accent-2-soft: #f3f7fb;
+      --accent-3: #5d7ea3;
+      --accent-3-soft: #f5f8fb;
+      --danger: #7a2f2f;
+      --radius-xl: 18px;
+      --radius-lg: 12px;
+      --radius-md: 10px;
+      --max: 1160px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background: var(--bg);
+      font-family: "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.7;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    img,
+    svg {
+      max-width: 100%;
+      display: block;
+    }
+
+    .shell {
+      width: min(var(--max), calc(100vw - 28px));
+      margin: 0 auto;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-inner {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      align-items: center;
+      padding: 14px 0 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: var(--accent);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+
+    .brand-copy {
+      min-width: 0;
+    }
+
+    .brand-copy strong {
+      display: block;
+      font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Songti SC", serif;
+      font-size: 1rem;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-copy span {
+      color: var(--muted);
+      font-size: 0.86rem;
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .progress-wrap {
+      width: min(300px, 34vw);
+      display: grid;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .progress-track {
+      position: relative;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(17, 38, 61, 0.08);
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0;
+      border-radius: inherit;
+      background: var(--accent);
+      transition: width 160ms ease-out;
+    }
+
+    .toc-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 0 0 14px;
+    }
+
+    .toc-chip {
+      padding: 6px 0;
+      border: 0;
+      border-bottom: 1px solid transparent;
+      font-size: 0.92rem;
+      color: var(--muted);
+      transition: color 160ms ease, border-color 160ms ease;
+    }
+
+    .toc-chip:hover,
+    .toc-chip.active {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    main {
+      padding: 28px 0 80px;
+    }
+
+    .hero {
+      margin-top: 8px;
+      padding: 24px 0 26px;
+      border-bottom: 1px solid var(--line-strong);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 0 8px;
+      color: var(--muted);
+      font-size: 0.86rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px rgba(24, 59, 99, 0.10);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.92fr);
+      gap: 26px;
+      margin-top: 18px;
+      align-items: start;
+    }
+
+    h1,
+    h2,
+    h3 {
+      margin: 0;
+      line-height: 1.15;
+      font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Songti SC", serif;
+      font-weight: 700;
+    }
+
+    h1 {
+      font-size: clamp(1.5rem, 2.2vw, 1.9rem);
+      letter-spacing: -0.02em;
+      margin-top: 16px;
+    }
+
+    .hero-subtitle {
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: 1.06rem;
+      max-width: 64ch;
+    }
+
+    .meta-row,
+    .pill-row,
+    .source-chip-row,
+    .cta-row,
+    .fact-grid,
+    .legend-row,
+    .filter-row,
+    .route-grid,
+    .watch-grid,
+    .kpi-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .meta-row {
+      margin-top: 20px;
+    }
+
+    .meta-pill,
+    .pill,
+    .source-chip,
+    .filter-chip,
+    .inline-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .pill {
+      background: #fff;
+    }
+
+    .meta-pill strong,
+    .pill strong,
+    .inline-chip strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .hero-note,
+    .small-note,
+    .figure-note,
+    .table-note,
+    .section-note,
+    .source-note,
+    .frontier-note {
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .hero-panel,
+    .card,
+    .figure-card,
+    .source-card,
+    .compare-shell,
+    .route-card,
+    .watch-card,
+    .stat-card,
+    .callout,
+    .quote-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+    }
+
+    .hero-panel {
+      padding: 4px 0 4px 18px;
+      display: grid;
+      gap: 16px;
+      border: 0;
+      border-left: 3px solid var(--accent);
+      border-radius: 0;
+    }
+
+    .hero-panel h2 {
+      font-size: 1.44rem;
+      margin-bottom: 8px;
+    }
+
+    .hero-panel ul,
+    .card ul,
+    .route-card ol,
+    .watch-card ul {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .hero-panel li,
+    .card li,
+    .route-card li,
+    .watch-card li {
+      margin: 7px 0;
+    }
+
+    .kpi-row {
+      margin-top: 18px;
+      align-items: stretch;
+    }
+
+    .stat-card {
+      flex: 1 1 180px;
+      padding: 10px 0;
+      min-width: 0;
+      border: 0;
+      border-top: 1px solid var(--line);
+      border-radius: 0;
+    }
+
+    .stat-card strong {
+      display: block;
+      font-size: 1.1rem;
+      margin-bottom: 4px;
+      font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Songti SC", serif;
+    }
+
+    .section {
+      margin-top: 24px;
+      padding: 30px 0;
+      border-top: 1px solid var(--line-strong);
+    }
+
+    .section-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .section-heading h2 {
+      font-size: clamp(1.45rem, 1.9vw, 1.75rem);
+      letter-spacing: -0.02em;
+    }
+
+    .section-heading p {
+      margin: 0;
+      max-width: 58ch;
+      color: var(--muted);
+    }
+
+    .baseline-grid,
+    .figure-grid,
+    .duo-grid,
+    .source-grid,
+    .cards-grid,
+    .compare-grid,
+    .route-grid,
+    .watch-grid {
+      display: grid;
+      gap: 18px;
+    }
+
+    .baseline-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cards-grid {
+      grid-template-columns: 1fr;
+      align-items: start;
+      gap: 0;
+    }
+
+    .figure-grid,
+    .duo-grid,
+    .compare-grid,
+    .route-grid,
+    .watch-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .source-grid {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+
+    .card,
+    .figure-card,
+    .compare-shell,
+    .route-card,
+    .watch-card,
+    .source-card,
+    .callout,
+    .quote-card {
+      padding: 22px;
+    }
+
+    .cards-grid .card,
+    .source-grid .source-card {
+      padding: 24px 0;
+      border: 0;
+      border-top: 1px solid var(--line);
+      border-radius: 0;
+    }
+
+    .cards-grid .card:last-child,
+    .source-grid .source-card:last-child {
+      border-bottom: 1px solid var(--line);
+    }
+
+    .card h3,
+    .figure-card h3,
+    .route-card h3,
+    .watch-card h3,
+    .source-card h3,
+    .compare-shell h3 {
+      font-size: 1.32rem;
+      margin-bottom: 10px;
+    }
+
+    .card p,
+    .route-card p,
+    .watch-card p,
+    .source-card p,
+    .compare-shell p,
+    .callout p,
+    .quote-card p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .card-header {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .algorithm-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .algorithm-title .date-tag,
+    .algorithm-title .category-tag,
+    .tiny-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(29, 47, 43, 0.12);
+      background: rgba(255, 255, 255, 0.8);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .algorithm-title h3 {
+      font-size: 1.5rem;
+      margin-right: auto;
+    }
+
+    .algorithm-subtitle {
+      font-size: 1rem;
+      color: var(--muted);
+      margin-top: -4px;
+    }
+
+    .algorithm-kicker {
+      color: var(--text);
+      font-size: 1rem;
+      padding: 0 0 0 14px;
+      border-left: 3px solid var(--accent);
+    }
+
+    .dual-toggle {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid var(--line);
+      margin-bottom: 14px;
+      gap: 4px;
+    }
+
+    .dual-toggle button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 9px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 160ms ease;
+    }
+
+    .dual-toggle button.active {
+      background: var(--paper-strong);
+      color: var(--text);
+      box-shadow: none;
+    }
+
+    .view-panel {
+      display: none;
+      gap: 14px;
+    }
+
+    .view-panel.active {
+      display: grid;
+    }
+
+    .fact-grid {
+      margin-top: 14px;
+    }
+
+    .fact {
+      flex: 1 1 210px;
+      padding: 12px 0;
+      border-radius: 0;
+      border: 0;
+      border-top: 1px solid var(--line);
+      background: transparent;
+    }
+
+    .fact strong {
+      display: block;
+      font-size: 0.84rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-family: inherit;
+    }
+
+    .fact span {
+      color: var(--text);
+      font-size: 0.98rem;
+    }
+
+    .bullet-stack {
+      display: grid;
+      gap: 12px;
+    }
+
+    .bullet-item {
+      padding: 12px 0;
+      border-radius: 0;
+      background: transparent;
+      border: 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .bullet-item strong {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .bullet-item p {
+      margin: 0;
+    }
+
+    details.formula-box {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    details.formula-box summary {
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    details.formula-box summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .formula-content {
+      padding: 0 16px 16px;
+      color: var(--muted);
+    }
+
+    .formula-code {
+      margin: 8px 0 0;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #f5f8fb;
+      color: #102033;
+      overflow-x: auto;
+      font-family: "SFMono-Regular", "Menlo", "Consolas", monospace;
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+
+    .figure-card svg {
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid var(--line);
+      padding: 10px;
+      margin-top: 16px;
+    }
+
+    .legend-row {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .compare-shell {
+      overflow: hidden;
+    }
+
+    .compare-warning {
+      padding: 16px 18px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--line);
+      color: var(--text);
+      margin-bottom: 16px;
+    }
+
+    .compare-table-wrap {
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 860px;
+    }
+
+    th,
+    td {
+      padding: 14px 14px;
+      border-bottom: 1px solid rgba(29, 47, 43, 0.08);
+      vertical-align: top;
+      text-align: left;
+      font-size: 0.95rem;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #f8fbfd;
+      color: var(--text);
+      font-family: "Avenir Next", "PingFang SC", sans-serif;
+      font-weight: 700;
+    }
+
+    tbody tr:hover {
+      background: rgba(24, 59, 99, 0.03);
+    }
+
+    .score-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .comparable-yes,
+    .comparable-partial,
+    .comparable-no {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .comparable-yes {
+      background: var(--accent-soft);
+      border-color: rgba(24, 59, 99, 0.18);
+      color: var(--accent);
+    }
+
+    .comparable-partial {
+      background: var(--accent-2-soft);
+      border-color: rgba(49, 85, 125, 0.18);
+      color: var(--accent-2);
+    }
+
+    .comparable-no {
+      background: #f7f8fa;
+      border-color: rgba(17, 38, 61, 0.14);
+      color: var(--muted);
+    }
+
+    .route-card ol {
+      margin-top: 12px;
+      color: var(--text);
+    }
+
+    .watch-card {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .source-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .filter-row {
+      align-items: center;
+    }
+
+    .filter-chip {
+      cursor: pointer;
+      transition: all 160ms ease;
+    }
+
+    .filter-chip.active,
+    .filter-chip:hover {
+      background: var(--accent-soft);
+      border-color: rgba(24, 59, 99, 0.28);
+      color: var(--text);
+    }
+
+    .source-card {
+      display: grid;
+      gap: 10px;
+    }
+
+    .source-card .source-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      gap: 12px;
+    }
+
+    .source-card .source-url {
+      font-size: 0.9rem;
+      color: var(--accent);
+      word-break: break-all;
+    }
+
+    .source-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .reliability-a,
+    .reliability-b {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .reliability-a {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(24, 59, 99, 0.18);
+    }
+
+    .reliability-b {
+      background: #f7f8fa;
+      color: var(--muted);
+      border: 1px solid rgba(17, 38, 61, 0.12);
+    }
+
+    .source-card[hidden] {
+      display: none;
+    }
+
+    .source-chip-row {
+      margin-top: 10px;
+      gap: 8px;
+    }
+
+    .source-chip {
+      transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+    }
+
+    .source-chip:hover {
+      border-color: rgba(24, 59, 99, 0.24);
+      background: var(--accent-soft);
+    }
+
+    .source-chip::before,
+    .filter-chip::before,
+    .meta-pill::before,
+    .pill::before,
+    .inline-chip::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.35;
+    }
+
+    .term {
+      position: relative;
+      display: inline-block;
+      color: var(--text);
+      border-bottom: 1px dashed rgba(24, 59, 99, 0.4);
+      cursor: help;
+    }
+
+    .term::after {
+      content: attr(data-tip);
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 12px);
+      transform: translateX(-50%) translateY(6px);
+      min-width: 210px;
+      max-width: min(320px, 80vw);
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(17, 38, 61, 0.96);
+      color: #f6f3ef;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 180ms ease;
+      box-shadow: none;
+    }
+
+    .term:hover::after {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .quote-card {
+      background: #f8fbfd;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 460ms ease, transform 460ms ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    footer {
+      padding: 20px 0 40px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 1100px) {
+      .hero-grid,
+      .cards-grid,
+      .figure-grid,
+      .duo-grid,
+      .compare-grid,
+      .source-grid,
+      .route-grid,
+      .watch-grid,
+      .baseline-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .progress-wrap {
+        width: 100%;
+      }
+
+      .topbar-inner {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 740px) {
+      .shell {
+        width: min(var(--max), calc(100vw - 18px));
+      }
+
+      .hero,
+      .section,
+      .card,
+      .figure-card,
+      .compare-shell,
+      .route-card,
+      .watch-card,
+      .source-card {
+        padding: 18px;
+      }
+
+      main {
+        padding-top: 18px;
+      }
+
+      .toc-row {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        padding-bottom: 12px;
+      }
+
+      .toc-chip {
+        white-space: nowrap;
+      }
+
+      h1 {
+        font-size: clamp(1.55rem, 7vw, 2rem);
+      }
+
+      .hero-panel h2,
+      .card h3,
+      .figure-card h3,
+      .route-card h3,
+      .watch-card h3,
+      .source-card h3,
+      .compare-shell h3 {
+        font-size: 1.22rem;
+      }
+
+      .algorithm-title h3 {
+        width: 100%;
+      }
+
+      .term::after {
+        left: 0;
+        transform: translateX(0) translateY(6px);
+      }
+
+      .term:hover::after {
+        transform: translateX(0) translateY(0);
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark">RL</div>
+          <div class="brand-copy">
+            <strong>GRPO 之后的代表算法学习网页</strong>
+            <span>中文入门到进阶 · 只看核心主线 · 论文 / 官方项目 / 官方博客 / 文档同页串联</span>
+          </div>
+        </div>
+        <div class="progress-wrap" aria-label="阅读进度">
+          <div class="progress-meta">
+            <span>阅读进度</span>
+            <span id="progressText">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-bar" id="progressBar"></div>
+          </div>
+        </div>
+      </div>
+      <nav class="toc-row" aria-label="目录导航">
+        <a class="toc-chip" data-target="hero" href="#hero">开场总览</a>
+        <a class="toc-chip" data-target="grpo-baseline" href="#grpo-baseline">为什么从 GRPO 讲起</a>
+        <a class="toc-chip" data-target="timeline" href="#timeline">时间线</a>
+        <a class="toc-chip" data-target="map" href="#map">方法地图</a>
+        <a class="toc-chip" data-target="algorithms" href="#algorithms">算法卡片</a>
+        <a class="toc-chip" data-target="compare" href="#compare">对比表</a>
+        <a class="toc-chip" data-target="route" href="#route">学习路线</a>
+        <a class="toc-chip" data-target="sources" href="#sources">资料库</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero reveal" id="hero" data-section="hero">
+      <span class="eyebrow">From GRPO to GSPO</span>
+      <div class="hero-grid">
+        <div>
+          <h1><span class="term" data-tip="Group Relative Policy Optimization。由 DeepSeekMath 在 2024-02-05 首次公开，是这条无 critic、group-based RL 路线的起点。">GRPO</span> 之后的代表算法</h1>
+          <p class="hero-subtitle">
+            这页把问题收缩成一条更适合学习的主线：先把 <span class="term" data-tip="不再显式训练 value/critic 模型，直接用相对奖励或回报构造优势函数。优点是省显存、实现简单；代价是 credit assignment 往往更粗。">value-free RL</span>
+            路线讲清楚，再看为什么有人重新把 <span class="term" data-tip="value model / critic：估计中间状态价值，用来帮助优势估计。PPO 依赖它，但长 CoT 时容易不稳。">value model</span> 放回来，最后理解为什么又有人把优化粒度从 token 改到 sequence。
+          </p>
+          <div class="meta-row">
+            <span class="meta-pill"><strong>基线</strong> GRPO / 2024-02-05</span>
+            <span class="meta-pill"><strong>核心后续</strong> REINFORCE++, DAPO, Dr.GRPO, VAPO, GSPO</span>
+            <span class="meta-pill"><strong>边界</strong> 不扩展到 DPO / 测试时搜索</span>
+          </div>
+          <div class="kpi-row">
+            <div class="stat-card">
+              <strong>6 个主章节</strong>
+              <span>1 个基线 + 5 个后续代表算法，按“痛点 -> 机制 -> 适用场景”讲。</span>
+            </div>
+            <div class="stat-card">
+              <strong>4 类可靠来源</strong>
+              <span>原始论文、官方项目页、官方博客、官方文档；每个关键结论都带链接。</span>
+            </div>
+            <div class="stat-card">
+              <strong>2 个前沿观察</strong>
+              <span>DHPO、ERPO 放在文末，作为 2026 年继续追踪的窗口。</span>
+            </div>
+          </div>
+          <p class="hero-note">
+            日期全部写成绝对日期，避免“去年 / 最近”这类相对时间带来的混淆；如果你后面要把这页扩成报告，这一版已经能直接当结构骨架。
+          </p>
+        </div>
+        <aside class="hero-panel">
+          <div>
+            <h2>先抓住这 4 个问题</h2>
+            <ul>
+              <li><strong>为什么 GRPO 会流行？</strong> 因为它把 PPO 里最贵、最难稳的 critic 去掉了。</li>
+              <li><strong>为什么后来还要继续改？</strong> 因为长 CoT 下会暴露长度偏置、梯度稀释、无效采样、MoE 不稳等问题。</li>
+              <li><strong>为什么有两条看似相反的路？</strong> 一条继续走 value-free 精修，另一条是 VAPO 把 value branch 重新设计后带回来。</li>
+              <li><strong>为什么 GSPO 很醒目？</strong> 它不是小修小补，而是把优化对象从 token 级改成了 sequence 级。</li>
+            </ul>
+          </div>
+          <div class="callout">
+            <p><strong>一句话总览：</strong> REINFORCE++ 是“更简单的 critic-free 对照路线”；DAPO / Dr.GRPO 是“把 GRPO 修得更像能长期训练的工程版”；VAPO 是“把 value 做对”；GSPO 是“换优化粒度”。</p>
+          </div>
+          <div class="source-chip-row" id="heroSources"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section reveal" id="grpo-baseline" data-section="grpo-baseline">
+      <div class="section-heading">
+        <div>
+          <h2>为什么从 GRPO 讲起</h2>
+          <p>如果不先搞清楚 GRPO 到底解决了什么、又留下了什么坑，后面的 DAPO / Dr.GRPO / VAPO / GSPO 就会像一串缩写，记不住也串不起来。</p>
+        </div>
+        <div class="source-chip-row" id="baselineSources"></div>
+      </div>
+      <div class="baseline-grid">
+        <article class="card">
+          <h3>GRPO 最关键的贡献</h3>
+          <p>
+            DeepSeekMath 在 2024-02-05 把 GRPO 公开出来，核心是：不再训练 critic，而是对同一题目采样一组回答，用组内相对奖励构造
+            <span class="term" data-tip="同一 prompt 下，比较一组采样答案的 reward；某个答案比组内平均更好，就给正优势，反之给负优势。">group-relative advantage</span>。
+          </p>
+          <div class="fact-grid">
+            <div class="fact"><strong>它修什么</strong><span>PPO 的 value/critic 成本高，长输出时更难稳。</span></div>
+            <div class="fact"><strong>它怎么修</strong><span>同 prompt 多采样，再用组内相对奖励代替 critic 估优势。</span></div>
+            <div class="fact"><strong>代价</strong><span>仍然是 token-level importance ratio，长 CoT 与 MoE 会把缺点放大。</span></div>
+          </div>
+        </article>
+        <article class="card">
+          <h3>它留下的 3 类后续问题</h3>
+          <ul>
+            <li><strong>长度偏置：</strong> token loss 的归一化方式会让长回答和短回答贡献不均。</li>
+            <li><strong>采样效率：</strong> 如果一组答案全对或全错，这个 group 的有效梯度很弱，算力会被白白消耗。</li>
+            <li><strong>训练稳定性：</strong> token-level ratio 在长链条、MoE 路由波动、长期训练下会放大方差和噪声。</li>
+          </ul>
+        </article>
+        <article class="card quote-card">
+          <h3>最适合记住的直觉</h3>
+          <p>
+            GRPO 不是“最终答案”，而是“把 PPO 从 critic 依赖里解放出来”的关键转折点。后续算法大多是在回答同一个问题：<strong>既然我们已经不要 critic 了，怎样让这条路在长推理上更稳、更省、更少偏置？</strong>
+          </p>
+        </article>
+        <article class="card">
+          <h3>基线公式，只看骨架就够</h3>
+          <details class="formula-box">
+            <summary>
+              <span>展开 GRPO 目标函数骨架</span>
+              <span>Click</span>
+            </summary>
+            <div class="formula-content">
+              <p>你只需要先记住两个点：<strong>1) 还是 PPO 风格的 clipped objective；2) 优势 A_i 来自 group 内相对奖励，而不是 critic。</strong></p>
+              <div class="formula-code">J_GRPO(theta)
+= E[ (1 / G) * sum_i (1 / |y_i|) * sum_t min( r_i,t(theta) * A_i,
+      clip(r_i,t(theta), 1 - eps, 1 + eps) * A_i ) ]</div>
+            </div>
+          </details>
+        </article>
+      </div>
+    </section>
+
+    <section class="section reveal" id="timeline" data-section="timeline">
+      <div class="section-heading">
+        <div>
+          <h2>时间线：从“去掉 critic”到“换掉粒度”</h2>
+          <p>下面这条线只保留最值得记的节点。你会看到：最初大家在修 GRPO 的损失与采样，后来开始怀疑 token-level 优化本身，再往前就走到了 value-based 和 sequence-level 两个方向。</p>
+        </div>
+        <p class="section-note">时间线为绝对日期；节点解释来自论文摘要、官方项目页、官方博客与官方文档。</p>
+      </div>
+      <div class="figure-card">
+        <h3>关键节点总览</h3>
+        <div id="timelineSvg"></div>
+        <div class="legend-row">
+          <span><span class="legend-dot" style="background:#183b63"></span>value-free refinement</span>
+          <span><span class="legend-dot" style="background:#31557d"></span>value-based branch</span>
+          <span><span class="legend-dot" style="background:#5d7ea3"></span>sequence-level shift</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section reveal" id="map" data-section="map">
+      <div class="section-heading">
+        <div>
+          <h2>方法地图：你到底在看哪一类改进</h2>
+          <p>这张图最适合拿来“归位”。横轴看优化粒度：从 token-level 到 sequence-level；纵轴看是否重新引入 value branch。很多混乱其实都来自没先把方法放进坐标系里。</p>
+        </div>
+      </div>
+      <div class="figure-grid">
+        <article class="figure-card">
+          <h3>2x2 方法地图</h3>
+          <div id="mapSvg"></div>
+          <p class="figure-note">GSPO 明显向右移动，因为它把 importance ratio 和 clipping 提到了 sequence level；VAPO 则向上移动，因为它重新回到 value-based。</p>
+        </article>
+        <article class="figure-card">
+          <h3>算法关系图</h3>
+          <div id="relationsSvg"></div>
+          <p class="figure-note">读法：从 GRPO 出发，DAPO / Dr.GRPO 是“修正”，VAPO 是“回到 value”，GSPO 是“换粒度”，DHPO 则试图把 token 和 sequence 两边揉在一起。</p>
+        </article>
+      </div>
+      <div class="duo-grid" style="margin-top:18px;">
+        <article class="figure-card">
+          <h3>GRPO 到 GSPO：为什么 token-level 会让人不安</h3>
+          <div id="granularitySvg"></div>
+          <p class="figure-note">如果 reward 是对整条回答打的，但训练时又按 token 逐个修正，reward granularity 和 optimization granularity 之间就会出现张力。</p>
+        </article>
+        <article class="figure-card">
+          <h3>VAPO：为什么有人又把 value 分支放回来</h3>
+          <div id="vapoSvg"></div>
+          <p class="figure-note">VAPO 不是否定 GRPO，而是在说：对于长 CoT、稀疏奖励与异质长度，某些 credit assignment 问题仍然值得用更强的 value estimation 来处理。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section reveal" id="algorithms" data-section="algorithms">
+      <div class="section-heading">
+        <div>
+          <h2>算法卡片：按“3 分钟看懂 / 深入原文”双层阅读</h2>
+          <p>先用每张卡片上半部分建立直觉，再决定要不要展开公式和原文链接。顺序建议：GRPO -> DAPO / Dr.GRPO -> GSPO / VAPO -> REINFORCE++。</p>
+        </div>
+      </div>
+      <div class="cards-grid" id="algorithmGrid"></div>
+    </section>
+
+    <section class="section reveal" id="compare" data-section="compare">
+      <div class="section-heading">
+        <div>
+          <h2>对比表：不要直接横比分数</h2>
+          <p>下面这张表不是排行榜，而是“比较风险提示表”。不同论文的底模、奖励规则、数据与算力不同；如果不先看可比性，就很容易被 headline score 带偏。</p>
+        </div>
+      </div>
+      <div class="compare-grid">
+        <article class="compare-shell">
+          <h3>论文结果怎么读才不误导</h3>
+          <div class="compare-warning">
+            <strong>先记这一句：</strong> <span>同样写着 AIME 2024，若 base model、训练步数、奖励设计和筛样规则不同，数字通常只能做方向性参考，不能当“同场比赛成绩单”。</span>
+          </div>
+          <div class="compare-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>算法</th>
+                  <th>Base model</th>
+                  <th>Reward setting</th>
+                  <th>Benchmark</th>
+                  <th>Reported score / observation</th>
+                  <th>Training cost / note</th>
+                  <th>Whether comparable</th>
+                </tr>
+              </thead>
+              <tbody id="compareBody"></tbody>
+            </table>
+          </div>
+          <p class="table-note" style="margin-top:12px;">带数字的单元格都附源链接；没有单一 headline score 的行，会明确写“paper emphasizes curves / stability / settings differ”。</p>
+        </article>
+        <article class="compare-shell">
+          <h3>你真正该比较的不是“谁分数高”</h3>
+          <div class="bullet-stack">
+            <div class="bullet-item">
+              <strong>先比对象</strong>
+              <p>它是在修 <em>baseline estimation</em>、<em>loss aggregation</em>、<em>sampling efficiency</em>，还是直接换成 sequence-level objective？</p>
+            </div>
+            <div class="bullet-item">
+              <strong>再比场景</strong>
+              <p>Dense model 还是 MoE？短回答还是长 CoT？单轮 reasoning 还是更复杂的 agentic rollout？</p>
+            </div>
+            <div class="bullet-item">
+              <strong>最后才看数字</strong>
+              <p>同设置下的曲线、稳定性、训练 crashes、对生成长度变化的敏感度，往往比 headline score 更说明算法气质。</p>
+            </div>
+          </div>
+          <div class="source-chip-row" id="compareSources"></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section reveal" id="route" data-section="route">
+      <div class="section-heading">
+        <div>
+          <h2>学习路线与前沿观察</h2>
+          <p>如果你是为了“快速建立领域地图”，下面的顺序比按发表日期死记更高效。文末的前沿观察只做方向感提示，不展开成主章节。</p>
+        </div>
+      </div>
+      <div class="route-grid">
+        <article class="route-card">
+          <h3>建议阅读顺序</h3>
+          <ol>
+            <li><strong>先读 GRPO：</strong> 弄懂“无 critic + group baseline”到底替代了什么。</li>
+            <li><strong>再读 DAPO / Dr.GRPO：</strong> 它们是在告诉你 GRPO 的长度偏置、梯度稀释和 question-level bias 到底在哪里。</li>
+            <li><strong>随后看 GSPO：</strong> 当你已经理解 token-level 的痛点，就会知道 sequence-level objective 为什么是一次范式上的位移。</li>
+            <li><strong>接着看 VAPO：</strong> 它代表另一条逻辑：不是继续无 critic，而是把 value estimation 重新做对。</li>
+            <li><strong>最后回看 REINFORCE++：</strong> 它像一个很好的“简单基线镜子”，提醒你很多复杂现象未必都要靠更复杂系统解决。</li>
+          </ol>
+        </article>
+        <article class="route-card">
+          <h3>这条主线适合什么人</h3>
+          <div class="bullet-stack">
+            <div class="bullet-item">
+              <strong>想做文献综述的人</strong>
+              <p>你会立刻得到一条可复述的叙事线，而不是零碎算法清单。</p>
+            </div>
+            <div class="bullet-item">
+              <strong>想做实验复现的人</strong>
+              <p>这页把“先复现谁、再做什么 ablation”顺序已经隐含排好了。</p>
+            </div>
+            <div class="bullet-item">
+              <strong>想理解 Qwen3 / R1-like 训练的人</strong>
+              <p>GSPO、Dr.GRPO、DAPO 和 VAPO 基本覆盖了最近公开讨论里最常出现的关键改动方向。</p>
+            </div>
+          </div>
+        </article>
+      </div>
+      <div class="watch-grid" style="margin-top:18px;" id="frontierGrid"></div>
+    </section>
+
+    <section class="section reveal" id="sources" data-section="sources">
+      <div class="section-heading">
+        <div>
+          <h2>资料库：论文 / 官方项目 / 官方博客 / 文档</h2>
+          <p>这里只放对这页真正用得上的来源。过滤器会帮你决定下一步是“直接啃论文”，还是“先看官方博客理解直觉”，再回头补原文。</p>
+        </div>
+      </div>
+      <div class="source-toolbar">
+        <div class="filter-row" id="filterRow">
+          <button class="filter-chip active" data-filter="all">全部</button>
+          <button class="filter-chip" data-filter="paper">只看论文</button>
+          <button class="filter-chip" data-filter="official">只看官方/项目</button>
+          <button class="filter-chip" data-filter="docs">只看文档/高质量博文</button>
+        </div>
+        <p class="source-note">可靠性标记：A = 原始论文或官方来源；B = 高质量解释型材料。</p>
+      </div>
+      <div class="source-grid" id="sourceGrid"></div>
+    </section>
+  </main>
+
+  <footer class="shell">
+    <p>注：这页刻意把“算法演化”与“分数排名”分开。真正适合拿去复现的，不是单个数字，而是你对假设、偏差来源、优化粒度和系统约束的理解。</p>
+  </footer>
+
+  <script>
+    const sources = [
+      {
+        id: 'deepseekmath-paper',
+        title: 'DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models',
+        url: 'https://arxiv.org/abs/2402.03300',
+        type: 'paper',
+        family: 'paper',
+        reliability: 'A',
+        note: 'GRPO 的起点论文；确认了发布日期、GRPO 定位，以及 DeepSeekMath 在 MATH 上的 headline result。'
+      },
+      {
+        id: 'reinforcepp-paper',
+        title: 'REINFORCE++: Stabilizing Critic-Free Policy Optimization with Global Advantage Normalization',
+        url: 'https://arxiv.org/abs/2501.03262',
+        type: 'paper',
+        family: 'paper',
+        reliability: 'A',
+        note: '2025-01-04 提交；核心是 global advantage normalization，以及 reasoning 变体 REINFORCE++ /w baseline。'
+      },
+      {
+        id: 'openrlhf-docs',
+        title: 'OpenRLHF Documentation: RL Algorithms (PPO, REINFORCE++, GRPO, RLOO)',
+        url: 'https://openrlhf.readthedocs.io/en/latest/agent_training.html',
+        type: 'docs',
+        family: 'official',
+        reliability: 'A',
+        note: '官方文档明确区分了 REINFORCE++、REINFORCE++-baseline、GRPO 和 Dr.GRPO 的用途。'
+      },
+      {
+        id: 'dapo-paper',
+        title: 'DAPO: An Open-Source LLM Reinforcement Learning System at Scale',
+        url: 'https://arxiv.org/abs/2503.14476',
+        type: 'paper',
+        family: 'paper',
+        reliability: 'A',
+        note: '2025-03-18 提交；给出 DAPO 的四个关键技术与 headline claim。'
+      },
+      {
+        id: 'dapo-project',
+        title: 'DAPO Official Project Page',
+        url: 'https://dapo-sia.github.io/',
+        type: 'project',
+        family: 'official',
+        reliability: 'A',
+        note: '官方项目页清楚列出 Clip-Higher、Dynamic Sampling、Token-level PG Loss、Overlong Reward Shaping。'
+      },
+      {
+        id: 'drgrpo-paper',
+        title: 'Understanding R1-Zero-Like Training: A Critical Perspective',
+        url: 'https://arxiv.org/abs/2503.20783',
+        type: 'paper',
+        family: 'paper',
+        reliability: 'A',
+        note: '2025-03-26 提交；指出 GRPO 的 response length bias，并提出 Dr.GRPO。'
+      },
+      {
+        id: 'trl-grpo-docs',
+        title: 'TRL GRPO Trainer Documentation',
+        url: 'https://huggingface.co/docs/trl/grpo_trainer',
+        type: 'docs',
+        family: 'official',
+        reliability: 'A',
+        note: '官方文档把 grpo / dr_grpo / dapo / sequence-level IS 等配置与含义梳理得很清楚。'
+      },
+      {
+        id: 'vapo-paper',
+        title: 'VAPO: Efficient and Reliable Reinforcement Learning for Advanced Reasoning Tasks',
+        url: 'https://arxiv.org/abs/2504.05118',
+        type: 'paper',
+        family: 'paper',
+        reliability: 'A',
+        note: '2025-04-07 提交；value-based 方向的代表作，摘要直接给出 60.4 AIME 2024 与 5000-step stability。'
+      },
+      {
+        id: 'ppo-collapse-paper',
+        title: "What's Behind PPO's Collapse in Long-CoT? Value Optimization Holds the Secret",
+        url: 'https://arxiv.org/abs/2503.01491',
+        type: 'paper',
+        family: 'paper',
+        reliability: 'A',
+        note: 'VAPO 之前的同线索论文，帮助理解为什么 value branch 会重新被认真对待。'
+      },
+      {
+        id: 'gspo-paper',
+        title: 'Group Sequence Policy Optimization',
+        url: 'https://arxiv.org/abs/2507.18071',
+        type: 'paper',
+        family: 'paper',
+        reliability: 'A',
+        note: '2025-07-24 提交；直接把 importance ratio 从 token likelihood 换成 sequence likelihood。'
+      },
+      {
+        id: 'gspo-blog',
+        title: 'Qwen Official Blog: GSPO: Towards Scalable Reinforcement Learning for Language Models',
+        url: 'https://qwenlm.github.io/blog/gspo/',
+        type: 'blog',
+        family: 'official',
+        reliability: 'A',
+        note: 'Qwen 官方博客版解释了 GSPO 为什么对 MoE 稳定、为什么能去掉 Routing Replay。'
+      },
+      {
+        id: 'hf-evolution-blog',
+        title: 'From GRPO to DAPO and GSPO: What, Why, and How',
+        url: 'https://huggingface.co/blog/NormalUhr/grpo-to-dapo-and-gspo',
+        type: 'blog',
+        family: 'docs',
+        reliability: 'B',
+        note: '高质量解释型博文，特别适合理清 GRPO -> DAPO -> GSPO 的动机链。'
+      },
+      {
+        id: 'dhpo-paper',
+        title: 'Orchestrating Tokens and Sequences: Dynamic Hybrid Policy Optimization for RLVR',
+        url: 'https://arxiv.org/abs/2601.05607',
+        type: 'paper',
+        family: 'paper',
+        reliability: 'A',
+        note: '2026-01-09 提交；把 GRPO 和 GSPO 的 token / sequence 两种 ratio 试图在一个目标里揉合起来。'
+      },
+      {
+        id: 'erpo-paper',
+        title: 'ERPO: Token-Level Entropy-Regulated Policy Optimization for Large Reasoning Models',
+        url: 'https://arxiv.org/abs/2603.28204',
+        type: 'paper',
+        family: 'paper',
+        reliability: 'A',
+        note: '2026-03-30 提交；关注 token-level entropy collapse 与 critical decision pivots。'
+      }
+    ];
+
+    const sourceMap = Object.fromEntries(sources.map((source) => [source.id, source]));
+
+    const timelineEvents = [
+      {
+        date: '2024-02-05',
+        name: 'GRPO',
+        label: 'Baseline',
+        color: '#183b63',
+        summary: '无 critic、group-relative advantage，开启 value-free RL for reasoning 主线。',
+        sourceIds: ['deepseekmath-paper']
+      },
+      {
+        date: '2025-01-04',
+        name: 'REINFORCE++',
+        label: 'Global baseline',
+        color: '#183b63',
+        summary: '把局部 advantage normalization 推到 global batch；给出 reasoning 变体。',
+        sourceIds: ['reinforcepp-paper', 'openrlhf-docs']
+      },
+      {
+        date: '2025-03-18',
+        name: 'DAPO',
+        label: 'GRPO refinement',
+        color: '#183b63',
+        summary: '从 clip、sampling、loss aggregation 和 overlong reward 四处修 GRPO。',
+        sourceIds: ['dapo-paper', 'dapo-project']
+      },
+      {
+        date: '2025-03-26',
+        name: 'Dr.GRPO',
+        label: 'Bias fix',
+        color: '#183b63',
+        summary: '直接把 response length bias 摆到台面上，主打无偏长度归一。',
+        sourceIds: ['drgrpo-paper', 'trl-grpo-docs']
+      },
+      {
+        date: '2025-04-07',
+        name: 'VAPO',
+        label: 'Value returns',
+        color: '#31557d',
+        summary: 'value-based 路线回归，专门应对长 CoT 的 value bias、异质长度与稀疏奖励。',
+        sourceIds: ['vapo-paper', 'ppo-collapse-paper']
+      },
+      {
+        date: '2025-07-24',
+        name: 'GSPO',
+        label: 'Sequence-level',
+        color: '#5d7ea3',
+        summary: '把 importance ratio 从 token likelihood 换成 sequence likelihood，明显右移。',
+        sourceIds: ['gspo-paper', 'gspo-blog']
+      }
+    ];
+
+    const algorithms = [
+      {
+        id: 'grpo',
+        name: 'GRPO',
+        fullName: 'Group Relative Policy Optimization',
+        date: '2024-02-05',
+        category: 'Baseline · value-free · token-level',
+        oneLiner: '无 critic 的 group-based PPO 变体，是后续整条算法谱系的基线。',
+        mapX: 18,
+        mapY: 18,
+        quickFacts: [
+          { label: '它修什么', value: 'PPO 依赖 value/critic，长 CoT 下成本高且难稳。' },
+          { label: '核心机制', value: '同 prompt 采样 G 个答案，用组内相对奖励构造优势 A_i。' },
+          { label: '训练信号', value: '仍是 token-level ratio r_i,t，只是 advantage 不再来自 critic。' }
+        ],
+        quickBullets: [
+          {
+            title: '为什么重要',
+            text: '它让 reasoning RL 第一次在公开语境里摆脱 critic 依赖，显著降低 PPO 的内存负担。',
+            sourceIds: ['deepseekmath-paper']
+          },
+          {
+            title: '为什么不够',
+            text: '长 CoT 下，长度偏置、梯度稀释与 token-level 噪声会逐渐暴露出来，后续几乎所有改法都在围绕这些问题展开。',
+            sourceIds: ['drgrpo-paper', 'hf-evolution-blog']
+          }
+        ],
+        deepBullets: [
+          {
+            title: '一句话定位',
+            text: '把 PPO 的 clipped policy update 保留下来，但用组内相对奖励替代 critic 产生的优势估计。',
+            sourceIds: ['deepseekmath-paper']
+          },
+          {
+            title: '它修 PPO 的哪一个痛点',
+            text: '主要是把 critic network 从系统里拿掉，减少额外模型、显存和训练不稳定源。',
+            sourceIds: ['deepseekmath-paper']
+          },
+          {
+            title: '它为何会引出后续工作',
+            text: '因为 reward 还是 sequence-level 的，但更新仍按 token-level ratio 来做；一旦输出很长或路由很动态，方差问题会越来越明显。',
+            sourceIds: ['gspo-paper', 'hf-evolution-blog']
+          }
+        ],
+        pros: ['省去 critic，系统更轻。', '成为后续 value-free reasoning RL 的共同起点。'],
+        cons: ['存在 response length bias。', '长 CoT 与 MoE 场景下稳定性不足。'],
+        useCases: ['理解 R1-like 训练的原点。', '搭建后续改法的对照基线。'],
+        formulaTitle: 'GRPO 公式骨架',
+        formulaBody: 'J_GRPO(theta) = E[(1/G) * sum_i (1/|y_i|) * sum_t min(r_i,t * A_i, clip(r_i,t, 1-eps, 1+eps) * A_i)]',
+        links: ['deepseekmath-paper', 'trl-grpo-docs']
+      },
+      {
+        id: 'reinforcepp',
+        name: 'REINFORCE++',
+        fullName: 'Stabilizing Critic-Free Policy Optimization with Global Advantage Normalization',
+        date: '2025-01-04',
+        category: 'Critic-free simplification · global normalization',
+        oneLiner: '把 critic-free 路线做得更简洁，也更像一个强有力的对照基线。',
+        mapX: 28,
+        mapY: 14,
+        quickFacts: [
+          { label: '它修什么', value: 'prompt-level normalization 小而局部，方差大、还会引入偏差。' },
+          { label: '核心机制', value: '改成 global advantage normalization；reasoning 版再加 mean reward baseline。' },
+          { label: '训练信号', value: '仍属于 critic-free，但优势不再只在 prompt 小组内做局部归一。' }
+        ],
+        quickBullets: [
+          {
+            title: '为什么值得学',
+            text: '它提醒你：不是所有改进都要更复杂，很多不稳定问题可能来自 advantage normalization 的尺度和范围。',
+            sourceIds: ['reinforcepp-paper']
+          },
+          {
+            title: '为什么常被拿来当对照',
+            text: 'OpenRLHF 官方文档把 REINFORCE++ 视作“PPO tricks without critic”，而 reasoning 任务则推荐 REINFORCE++-baseline。',
+            sourceIds: ['openrlhf-docs']
+          }
+        ],
+        deepBullets: [
+          {
+            title: '一句话定位',
+            text: '它不是专门为长 CoT 发明的 DAPO/GSPO 那类方法，而是从“critic-free policy optimization 本身应该怎样稳定”这个角度切入。',
+            sourceIds: ['reinforcepp-paper']
+          },
+          {
+            title: '它修 GRPO 的哪一个痛点',
+            text: '主要修 prompt-level local normalization：当 group 太小、分布太窄时，局部标准化会让优势估计噪声大，paper 还指出这种估计带有理论偏差。',
+            sourceIds: ['reinforcepp-paper']
+          },
+          {
+            title: '适用场景',
+            text: '如果你想先拿一个实现更简单、显存更轻的 critic-free baseline 试 RL，这条路线很有价值。它也适合作为“复杂 recipe 是否真的必要”的反证镜子。',
+            sourceIds: ['reinforcepp-paper', 'openrlhf-docs']
+          }
+        ],
+        pros: ['critic-free，内存与实现复杂度都低。', '强调 global batch normalization 的稳定性。'],
+        cons: ['不是专门围绕长 CoT 粒度问题设计。', 'headline results跨场景，和 reasoning-only papers 不总可横比。'],
+        useCases: ['资源有限时先跑强 baseline。', '做 ablation，验证复杂组件是否真的必要。'],
+        formulaTitle: 'REINFORCE++ 关键直觉',
+        formulaBody: 'A <- normalize(reward or return, over = global_batch); reasoning variant adds a mean-reward baseline instead of local group std scaling.',
+        links: ['reinforcepp-paper', 'openrlhf-docs']
+      },
+      {
+        id: 'dapo',
+        name: 'DAPO',
+        fullName: 'Decoupled Clip and Dynamic sAmpling Policy Optimization',
+        date: '2025-03-18',
+        category: 'GRPO refinement · long-CoT engineering',
+        oneLiner: '如果说 GRPO 是“能跑起来”，DAPO 更像“终于开始像个能长期训练的系统”。',
+        mapX: 40,
+        mapY: 18,
+        quickFacts: [
+          { label: '它修什么', value: 'GRPO 的 entropy collapse、无效 group、长回答梯度稀释与 overlong noise。' },
+          { label: '核心机制', value: 'Clip-Higher、Dynamic Sampling、Token-level PG Loss、Overlong Reward Shaping。' },
+          { label: '训练信号', value: '仍是 token-level objective，但 loss aggregation 改为按全局有效 token 归一。' }
+        ],
+        quickBullets: [
+          {
+            title: '最值得记的改动',
+            text: 'DAPO 并没有推翻 GRPO，而是把 clip、sampling、loss aggregation 和 reward shaping 四件工程上最痛的事一起修。',
+            sourceIds: ['dapo-paper', 'dapo-project']
+          },
+          {
+            title: '为什么它经常被提起',
+            text: '因为它把很多社区里“隐约知道有问题”的现象变成了具体 recipe：好 token 被 clip 太早、全对/全错 group 浪费算力、长回答 token 权重被稀释、超长输出带来噪声。',
+            sourceIds: ['dapo-project', 'hf-evolution-blog']
+          }
+        ],
+        deepBullets: [
+          {
+            title: '一句话定位',
+            text: '它是对 GRPO 的精修版，而不是完全换框架；最强的学习价值在于你可以逐项看到“哪一个坑，用哪一个工程手段去补”。',
+            sourceIds: ['dapo-paper']
+          },
+          {
+            title: '它修 GRPO 的哪一个痛点',
+            text: '动态采样修的是“无效 group 太多”，token-level PG loss 修的是“长回答梯度稀释”，Clip-Higher 修的是“好 token 过早被上界夹死”，overlong reward shaping 修的是“超长输出带来奖励噪声”。',
+            sourceIds: ['dapo-project', 'hf-evolution-blog']
+          },
+          {
+            title: '为什么重要',
+            text: '官方项目页还给出了非常工程化的复现信息：数据、verifier、脚本与训练平台一起开源，这对理解 reasoning RL 的系统维度很重要。',
+            sourceIds: ['dapo-project']
+          }
+        ],
+        pros: ['把长 CoT 常见问题拆成可操作的 recipe。', '官方项目页与代码/数据配套，复现价值高。'],
+        cons: ['本质上仍留在 token-level 更新框架里。', '之后 Dr.GRPO 指出它虽然缓解长度偏置，但没有彻底消除。'],
+        useCases: ['做 long-CoT RL 训练。', '研究工程 recipe 对训练曲线的影响。'],
+        formulaTitle: 'DAPO 的关键变化',
+        formulaBody: 'Instead of averaging token losses inside each sample first, DAPO normalizes by the total number of active tokens in the global accumulated batch.',
+        links: ['dapo-paper', 'dapo-project', 'trl-grpo-docs']
+      },
+      {
+        id: 'drgrpo',
+        name: 'Dr.GRPO',
+        fullName: 'Done Right GRPO',
+        date: '2025-03-26',
+        category: 'Bias correction · token-efficient GRPO',
+        oneLiner: '这篇工作最重要的价值，是把“长度偏置”从模糊经验变成了明确诊断。',
+        mapX: 48,
+        mapY: 18,
+        quickFacts: [
+          { label: '它修什么', value: '原始 GRPO 的 response length bias，以及奖励按标准差缩放带来的 question-level difficulty bias。' },
+          { label: '核心机制', value: '分母不再是每条回答自己的长度，而是全局常数 L_max；并建议不做 reward std scaling。' },
+          { label: '训练信号', value: '仍是 token-level，但 loss normalization 的统计学含义被改正了。' }
+        ],
+        quickBullets: [
+          {
+            title: '为什么值得单独学',
+            text: '它不是又多发明一个大 recipe，而是告诉你：很多看似“模型突然更爱啰嗦”的现象，本质上是目标函数本身带来的偏置。',
+            sourceIds: ['drgrpo-paper']
+          },
+          {
+            title: '为什么和 DAPO 要连着看',
+            text: 'TRL 文档明确写到：DAPO 减弱了长度偏置，但 Dr.GRPO 认为还不够，于是用固定常数归一彻底消掉长度项。',
+            sourceIds: ['trl-grpo-docs']
+          }
+        ],
+        deepBullets: [
+          {
+            title: '一句话定位',
+            text: '与其说它是“又一个新算法”，不如说它是把 GRPO objective 做成一个统计意义上更干净、更不偏向响应长度的版本。',
+            sourceIds: ['drgrpo-paper']
+          },
+          {
+            title: '它修 GRPO 的哪一个痛点',
+            text: 'paper 直接指出：原始 GRPO 会人为拉长回答，尤其是错误回答；这会浪费 token，也会干扰 reasoning behavior 的真实学习。',
+            sourceIds: ['drgrpo-paper']
+          },
+          {
+            title: '什么时候最该想到它',
+            text: '当你观察到模型训练后更啰嗦、token 使用效率下降、不同难度题之间奖励缩放不均时，Dr.GRPO 是最该先看的诊断工具。',
+            sourceIds: ['drgrpo-paper', 'trl-grpo-docs']
+          }
+        ],
+        pros: ['把 response length bias 明确化。', '更省 token，更适合做干净 ablation。'],
+        cons: ['仍然没有越过 token-level objective 的边界。', '它更像“把 GRPO 做对”，不是全新范式。'],
+        useCases: ['分析 length bias。', '作为 DAPO / GSPO / DHPO 的对照。'],
+        formulaTitle: 'Dr.GRPO 关键变化',
+        formulaBody: 'Replace per-sequence length normalization |y_i| with a fixed constant L_max, and avoid reward std scaling when it injects question-level bias.',
+        links: ['drgrpo-paper', 'trl-grpo-docs']
+      },
+      {
+        id: 'vapo',
+        name: 'VAPO',
+        fullName: 'Value-based Augmented Proximal Policy Optimization',
+        date: '2025-04-07',
+        category: 'Value-based comeback · long-CoT specialist',
+        oneLiner: '它代表另一条路线：不是继续无 critic，而是重新认真设计 value-based long-CoT RL。',
+        mapX: 38,
+        mapY: 80,
+        quickFacts: [
+          { label: '它修什么', value: 'value-free 路线在长 CoT 下的粗粒度 credit assignment，以及 PPO 原版在 long-CoT 的崩溃问题。' },
+          { label: '核心机制', value: '回到 value-based 框架，但专门处理 value bias、异质长度和稀疏奖励。' },
+          { label: '训练信号', value: '重新引入 value branch 与 advantage estimation，而不是只依赖 group-relative returns。' }
+        ],
+        quickBullets: [
+          {
+            title: '为什么它和其他几张卡风格不一样',
+            text: 'DAPO / Dr.GRPO / GSPO 都是在 value-free 族谱里修；VAPO 则在说：某些长时 credit assignment 问题，还是值得把 value 做回来。',
+            sourceIds: ['vapo-paper', 'ppo-collapse-paper']
+          },
+          {
+            title: '为什么它会被当作代表作',
+            text: '摘要直接给出同设置下相较 DAPO 与 DeepSeek-R1-Zero-Qwen-32B 超过 10 分的 AIME 2024 提升，并强调 5000 steps 内达到 SOTA 且多次运行无 crash。',
+            sourceIds: ['vapo-paper']
+          }
+        ],
+        deepBullets: [
+          {
+            title: '一句话定位',
+            text: '你可以把它理解成“不是 PPO 回潮”，而是“面向 reasoning 的 value-based PPO 被重新设计了一遍”。',
+            sourceIds: ['vapo-paper']
+          },
+          {
+            title: '它修 GRPO / DAPO 的哪一个痛点',
+            text: '主要是 long-CoT 下更细致的 credit assignment：纯 value-free 方法虽然省，但面对稀疏奖励与异质长度时，能利用的信息仍然有限。',
+            sourceIds: ['vapo-paper', 'ppo-collapse-paper']
+          },
+          {
+            title: '该怎么理解它的学习意义',
+            text: 'VAPO 迫使你承认：不是所有 reasoning RL 问题都适合靠“去掉 value”解决，value branch 何时该回归，本身就是研究议题。',
+            sourceIds: ['vapo-paper']
+          }
+        ],
+        pros: ['value-based 信号更强，更像在认真处理长时 credit assignment。', '论文摘要强调稳定、高效、少 crash。'],
+        cons: ['系统复杂度明显高于 value-free 路线。', '与 value-free papers 的分数常常只部分可比。'],
+        useCases: ['长 CoT、稀疏奖励、需要更强 credit assignment 的场景。', '研究 value-based RL for LLM reasoning。'],
+        formulaTitle: 'VAPO 只需记住的骨架',
+        formulaBody: 'Bring back a learned value branch + advantage estimation, but redesign the value/actor pipeline for long-CoT reasoning instead of using vanilla PPO as-is.',
+        links: ['vapo-paper', 'ppo-collapse-paper']
+      },
+      {
+        id: 'gspo',
+        name: 'GSPO',
+        fullName: 'Group Sequence Policy Optimization',
+        date: '2025-07-24',
+        category: 'Sequence-level shift · MoE-friendly',
+        oneLiner: '它最像一次范式位移：reward 是 sequence-level 的，那 importance ratio 为什么还必须是 token-level 的？',
+        mapX: 84,
+        mapY: 22,
+        quickFacts: [
+          { label: '它修什么', value: 'GRPO token-level ratio 在长训练与 MoE 下的高方差、崩溃与 Routing Replay 负担。' },
+          { label: '核心机制', value: '把 ratio 改成基于 sequence likelihood 的 s_i，再做 sequence-level clipping / rewarding / optimization。' },
+          { label: '训练信号', value: '从 token ratio r_i,t 迁移到长度归一的 sequence ratio s_i。' }
+        ],
+        quickBullets: [
+          {
+            title: '为什么它代表性很强',
+            text: '它不是继续修 GRPO 的分母或采样，而是直接说：既然 reward 是对整条回答打的，那更新权重也应该尽量对齐到整条回答。',
+            sourceIds: ['gspo-paper', 'gspo-blog']
+          },
+          {
+            title: '为什么 Qwen 会强调它',
+            text: '官方博客把 GSPO 的价值总结得很清楚：更稳、更高效、对 MoE 更友好，而且不再依赖 Routing Replay 这种额外工程补丁。',
+            sourceIds: ['gspo-blog']
+          }
+        ],
+        deepBullets: [
+          {
+            title: '一句话定位',
+            text: 'GSPO 的本质不是“把 token 平均一下”那么简单，而是把 importance sampling correction 的粒度改成了 sequence likelihood。',
+            sourceIds: ['gspo-paper']
+          },
+          {
+            title: '它修 GRPO 的哪一个痛点',
+            text: '当 new/old policy 在 MoE 路由上不一致时，token-level ratio 会放大结构性噪声；sequence-level ratio 对这些单 token 波动更不敏感。',
+            sourceIds: ['gspo-paper', 'gspo-blog']
+          },
+          {
+            title: '适用场景',
+            text: '如果你关心大模型长期训练、MoE 稳定性、或者训练-推理解耦基础设施，GSPO 的学习优先级非常高。',
+            sourceIds: ['gspo-blog', 'hf-evolution-blog']
+          }
+        ],
+        pros: ['sequence-level objective 更贴近 sequence-level reward。', '对 MoE 和 Routing Replay 问题很友好。', '官方博客强调训练可随算力继续提升。'],
+        cons: ['token-wise 细粒度 credit assignment 会减少。', '更适合看曲线和稳定性，而非只盯单个 benchmark 数字。'],
+        useCases: ['MoE reasoning models。', '长期 RL scaling。', '训练/推理解耦基础设施。'],
+        formulaTitle: 'GSPO 公式骨架',
+        formulaBody: 'J_GSPO(theta) = E[(1/G) * sum_i min( s_i(theta) * A_i, clip(s_i(theta), 1-eps, 1+eps) * A_i )], where s_i is based on sequence likelihood.',
+        links: ['gspo-paper', 'gspo-blog', 'hf-evolution-blog']
+      }
+    ];
+
+    const comparisonRows = [
+      {
+        name: 'GRPO',
+        base: 'DeepSeekMath 7B',
+        reward: 'Rule-based math reward + group-relative advantage',
+        benchmark: 'MATH',
+        score: '51.7%',
+        scoreNote: 'DeepSeekMath 7B headline result',
+        cost: 'Paper emphasizes memory savings vs PPO rather than one unified AIME-style budget.',
+        comparable: 'no',
+        comparableText: 'Not directly comparable',
+        links: ['deepseekmath-paper']
+      },
+      {
+        name: 'REINFORCE++',
+        base: 'Cross-setting / not one single reasoning backbone',
+        reward: 'Global advantage normalization; reasoning variant uses mean reward baseline',
+        benchmark: 'General RLHF + reasoning variant',
+        score: 'No single headline reasoning score',
+        scoreNote: 'Paper emphasizes stability / performance across settings',
+        cost: 'Useful as a simple critic-free baseline; compare recipe intent more than raw score.',
+        comparable: 'no',
+        comparableText: 'Use as baseline lens',
+        links: ['reinforcepp-paper', 'openrlhf-docs']
+      },
+      {
+        name: 'DAPO',
+        base: 'Qwen2.5-32B base',
+        reward: 'Rule-based verifier + dynamic sampling + token-level PG loss',
+        benchmark: 'AIME 2024',
+        score: '50.0',
+        scoreNote: 'Official paper + project page',
+        cost: 'Project page reports training from scratch with 128 H20 GPUs; project page also highlights 50% fewer training steps than the compared prior SOTA.',
+        comparable: 'partial',
+        comparableText: 'Comparable only with close settings',
+        links: ['dapo-paper', 'dapo-project']
+      },
+      {
+        name: 'Dr.GRPO',
+        base: '7B base model',
+        reward: 'Minimalist R1-Zero-style RL recipe; no reward std scaling recommended',
+        benchmark: 'AIME 2024',
+        score: '43.3%',
+        scoreNote: 'Paper calls this a new 7B SOTA under its recipe',
+        cost: 'Best read as a bias-correction paper, not as a universal score leaderboard entry.',
+        comparable: 'partial',
+        comparableText: 'Comparable mainly within 7B setups',
+        links: ['drgrpo-paper']
+      },
+      {
+        name: 'VAPO',
+        base: 'Qwen 32B pre-trained model',
+        reward: 'Value-based reasoning RL with long-CoT-specific design',
+        benchmark: 'AIME 2024',
+        score: '60.4',
+        scoreNote: 'Abstract headline result',
+        cost: 'Abstract says SOTA within 5,000 steps and no crashes across multiple runs.',
+        comparable: 'partial',
+        comparableText: 'Partly comparable to 32B reasoning papers',
+        links: ['vapo-paper']
+      },
+      {
+        name: 'GSPO',
+        base: 'Cold-start model fine-tuned from Qwen3-30B-A3B-Base',
+        reward: 'Sequence-level clipping / rewarding / optimization',
+        benchmark: "AIME'24 / LiveCodeBench / CodeForces curves",
+        score: 'Higher curves than GRPO at the same training cost',
+        scoreNote: 'Official blog emphasizes efficiency / scalability curves over one number',
+        cost: 'Official blog highlights continuous improvement with more compute and removal of Routing Replay.',
+        comparable: 'partial',
+        comparableText: 'Compare curves and stability first',
+        links: ['gspo-paper', 'gspo-blog']
+      }
+    ];
+
+    const frontierCards = [
+      {
+        title: 'DHPO (2026-01-09)',
+        subtitle: 'Dynamic Hybrid Policy Optimization',
+        body: '它试图把 GRPO 的 token-level ratio 与 GSPO 的 sequence-level ratio 放进同一个 clipped surrogate objective 里，并用 branch-specific clipping 稳住两边。你可以把它理解成“别急着二选一，先把两种粒度混起来试试”。',
+        bullets: [
+          '适合拿来思考：token credit assignment 与 sequence stability 能否兼得？',
+          '如果你在 GSPO 和 GRPO 之间犹豫，这篇 paper 很值得列入继续追踪。'
+        ],
+        sourceIds: ['dhpo-paper']
+      },
+      {
+        title: 'ERPO (2026-03-30)',
+        subtitle: 'Entropy-Regulated Policy Optimization',
+        body: '这条线重新回到 token-level，但不是回到原始 GRPO，而是把焦点放在 entropy collapse 与 reasoning chain 里的关键决策拐点上。它说明“token-level 不稳”并不代表 token-level 本身没有继续优化空间。',
+        bullets: [
+          '适合拿来思考：是不是应该只在关键 token 位置加强探索，而不是对所有 token 一视同仁？',
+          '它也提醒我们：sequence-level 成功后，社区不会停止回到 token-level 做更细 credit assignment。'
+        ],
+        sourceIds: ['erpo-paper']
+      }
+    ];
+
+    const quickSourceIds = ['deepseekmath-paper', 'dapo-paper', 'drgrpo-paper', 'vapo-paper', 'gspo-paper', 'gspo-blog', 'openrlhf-docs', 'hf-evolution-blog'];
+
+    function renderSourceChips(sourceIds) {
+      return sourceIds.map((id) => {
+        const source = sourceMap[id];
+        return `<a class="source-chip" href="${source.url}" target="_blank" rel="noreferrer">${source.type.toUpperCase()} · ${escapeHtml(shortSourceTitle(source.title))}</a>`;
+      }).join('');
+    }
+
+    function shortSourceTitle(title) {
+      return title
+        .replace('Documentation: ', '')
+        .replace('Official Blog: ', '')
+        .replace(' Official Project Page', '')
+        .replace('GRPO Trainer Documentation', 'TRL GRPO')
+        .replace('OpenRLHF Documentation: ', 'OpenRLHF ');
+    }
+
+    function escapeHtml(text) {
+      return text
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function buildTimelineSvg() {
+      const width = 1120;
+      const height = 320;
+      const left = 90;
+      const right = width - 70;
+      const top = 70;
+      const axisY = 160;
+      const gap = (right - left) / (timelineEvents.length - 1);
+      let nodes = '';
+      let labels = '';
+
+      timelineEvents.forEach((item, index) => {
+        const x = left + gap * index;
+        const y = axisY + (index % 2 === 0 ? -42 : 42);
+        const cardY = y < axisY ? 22 : 182;
+        nodes += `
+          <line x1="${x}" y1="${axisY}" x2="${x}" y2="${y}" stroke="${item.color}" stroke-width="3" opacity="0.42" />
+          <circle cx="${x}" cy="${axisY}" r="9" fill="#fff" stroke="${item.color}" stroke-width="4" />
+          <circle cx="${x}" cy="${axisY}" r="4" fill="${item.color}" />
+        `;
+        labels += `
+          <g transform="translate(${x - 70}, ${cardY})">
+            <rect x="0" y="0" width="140" height="102" rx="18" fill="rgba(255,255,255,0.92)" stroke="rgba(29,47,43,0.08)" />
+            <text x="14" y="24" font-family="Avenir Next, PingFang SC, sans-serif" font-size="11" fill="#576761">${item.date}</text>
+            <text x="14" y="48" font-family="Iowan Old Style, Palatino Linotype, serif" font-size="21" fill="#1d2f2b">${item.name}</text>
+            <text x="14" y="67" font-family="Avenir Next, PingFang SC, sans-serif" font-size="11" fill="${item.color}">${item.label}</text>
+            <foreignObject x="14" y="72" width="112" height="24">
+              <div xmlns="http://www.w3.org/1999/xhtml" style="font: 10px 'Avenir Next', sans-serif; color:#576761; line-height:1.35;">${item.summary}</div>
+            </foreignObject>
+          </g>
+        `;
+      });
+
+      return `
+        <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="GRPO 到 GSPO 的时间线">
+          <rect x="16" y="16" width="${width - 32}" height="${height - 32}" rx="28" fill="rgba(255,255,255,0.52)" />
+          <text x="36" y="46" font-family="Iowan Old Style, Palatino Linotype, serif" font-size="24" fill="#1d2f2b">A short history of post-GRPO RL for reasoning</text>
+          <line x1="${left}" y1="${axisY}" x2="${right}" y2="${axisY}" stroke="#183b63" stroke-width="6" stroke-linecap="round" />
+          ${nodes}
+          ${labels}
+        </svg>
+      `;
+    }
+
+    function buildMapSvg() {
+      const points = algorithms.map((algo) => `
+        <g transform="translate(${90 + algo.mapX * 8.5}, ${480 - algo.mapY * 4.1})">
+          <circle r="15" fill="${algo.id === 'vapo' ? '#31557d' : algo.id === 'gspo' ? '#5d7ea3' : '#183b63'}" opacity="0.92" />
+          <circle r="26" fill="${algo.id === 'vapo' ? 'rgba(49,85,125,0.12)' : algo.id === 'gspo' ? 'rgba(49,85,125,0.12)' : 'rgba(24,59,99,0.12)'}" />
+          <text x="24" y="6" font-family="Iowan Old Style, Palatino Linotype, serif" font-size="22" fill="#1d2f2b">${algo.name}</text>
+          <text x="24" y="24" font-family="Avenir Next, PingFang SC, sans-serif" font-size="12" fill="#576761">${algo.category}</text>
+        </g>
+      `).join('');
+
+      return `
+        <svg viewBox="0 0 980 560" role="img" aria-label="方法地图：token-level 到 sequence-level，value-free 到 value-based">
+          <rect x="14" y="14" width="952" height="532" rx="26" fill="rgba(255,255,255,0.58)" />
+          <rect x="90" y="70" width="780" height="410" rx="26" fill="rgba(255,255,255,0.72)" stroke="rgba(29,47,43,0.08)" />
+          <line x1="90" y1="275" x2="870" y2="275" stroke="rgba(29,47,43,0.12)" stroke-width="2" stroke-dasharray="7 8" />
+          <line x1="480" y1="70" x2="480" y2="480" stroke="rgba(29,47,43,0.12)" stroke-width="2" stroke-dasharray="7 8" />
+          <text x="390" y="38" font-family="Iowan Old Style, Palatino Linotype, serif" font-size="28" fill="#1d2f2b">Method map: where each algorithm actually moves</text>
+          <text x="92" y="512" font-family="Avenir Next, PingFang SC, sans-serif" font-size="13" fill="#576761">token-level optimization</text>
+          <text x="738" y="512" font-family="Avenir Next, PingFang SC, sans-serif" font-size="13" fill="#576761">sequence-level optimization</text>
+          <text x="34" y="442" font-family="Avenir Next, PingFang SC, sans-serif" font-size="13" fill="#576761" transform="rotate(-90 34,442)">value-free</text>
+          <text x="34" y="174" font-family="Avenir Next, PingFang SC, sans-serif" font-size="13" fill="#576761" transform="rotate(-90 34,174)">value-based</text>
+          <text x="132" y="112" font-family="Avenir Next, PingFang SC, sans-serif" font-size="13" fill="#183b63">mostly value-free refinements</text>
+          <text x="624" y="112" font-family="Avenir Next, PingFang SC, sans-serif" font-size="13" fill="#5d7ea3">sequence-level family</text>
+          <text x="132" y="446" font-family="Avenir Next, PingFang SC, sans-serif" font-size="13" fill="#576761">baseline and loss-level fixes</text>
+          ${points}
+        </svg>
+      `;
+    }
+
+    function buildGranularitySvg() {
+      return `
+        <svg viewBox="0 0 980 520" role="img" aria-label="GRPO 与 GSPO 的优化粒度对比">
+          <rect x="16" y="16" width="948" height="488" rx="26" fill="rgba(255,255,255,0.62)" />
+          <text x="38" y="44" font-family="Iowan Old Style, Palatino Linotype, serif" font-size="28" fill="#1d2f2b">Same reward, different optimization granularity</text>
+          <g transform="translate(48 82)">
+            <rect x="0" y="0" width="400" height="360" rx="22" fill="rgba(24,59,99,0.08)" stroke="rgba(24,59,99,0.16)" />
+            <text x="22" y="34" font-family="Iowan Old Style, Palatino Linotype, serif" font-size="26" fill="#1d2f2b">GRPO view</text>
+            <text x="22" y="58" font-family="Avenir Next, PingFang SC, sans-serif" font-size="13" fill="#576761">sequence reward gets spread over token-level ratios</text>
+            <rect x="22" y="96" width="340" height="64" rx="16" fill="#ffffff" stroke="rgba(29,47,43,0.08)" />
+            <text x="38" y="134" font-family="Avenir Next, PingFang SC, sans-serif" font-size="18" fill="#1d2f2b">Answer sequence y_i</text>
+            ${Array.from({ length: 8 }).map((_, idx) => `
+              <g transform="translate(${32 + idx * 42}, 196)">
+                <rect x="0" y="0" width="30" height="78" rx="10" fill="${idx % 2 === 0 ? 'rgba(24,59,99,0.22)' : 'rgba(24,59,99,0.34)'}" />
+                <text x="7" y="48" font-family="SFMono-Regular, Menlo, monospace" font-size="12" fill="#183b63">t${idx + 1}</text>
+              </g>
+            `).join('')}
+            ${Array.from({ length: 8 }).map((_, idx) => `
+              <path d="M ${47 + idx * 42} 284 C ${47 + idx * 42} 322, ${47 + idx * 42} 322, ${47 + idx * 42} 346" fill="none" stroke="rgba(24,59,99,0.5)" stroke-width="2" />
+              <text x="${36 + idx * 42}" y="364" font-family="SFMono-Regular, Menlo, monospace" font-size="11" fill="#576761">r_${idx + 1}</text>
+            `).join('')}
+          </g>
+          <g transform="translate(520 82)">
+            <rect x="0" y="0" width="400" height="360" rx="22" fill="rgba(49,85,125,0.08)" stroke="rgba(49,85,125,0.16)" />
+            <text x="22" y="34" font-family="Iowan Old Style, Palatino Linotype, serif" font-size="26" fill="#1d2f2b">GSPO view</text>
+            <text x="22" y="58" font-family="Avenir Next, PingFang SC, sans-serif" font-size="13" fill="#576761">sequence reward matched with a sequence-level ratio</text>
+            <rect x="22" y="96" width="340" height="64" rx="16" fill="#ffffff" stroke="rgba(29,47,43,0.08)" />
+            <text x="38" y="134" font-family="Avenir Next, PingFang SC, sans-serif" font-size="18" fill="#1d2f2b">Answer sequence y_i</text>
+            ${Array.from({ length: 8 }).map((_, idx) => `
+              <g transform="translate(${32 + idx * 42}, 196)">
+                <rect x="0" y="0" width="30" height="78" rx="10" fill="${idx % 2 === 0 ? 'rgba(49,85,125,0.22)' : 'rgba(49,85,125,0.34)'}" />
+                <text x="7" y="48" font-family="SFMono-Regular, Menlo, monospace" font-size="12" fill="#31557d">t${idx + 1}</text>
+              </g>
+            `).join('')}
+            <path d="M 42 320 L 336 320" stroke="#5d7ea3" stroke-width="5" stroke-linecap="round" />
+            <rect x="122" y="288" width="128" height="48" rx="16" fill="#f7fbff" stroke="rgba(49,85,125,0.22)" />
+            <text x="146" y="318" font-family="SFMono-Regular, Menlo, monospace" font-size="18" fill="#31557d">one s_i</text>
+            <text x="76" y="362" font-family="Avenir Next, PingFang SC, sans-serif" font-size="13" fill="#576761">All tokens share one sequence-level weight after length-normalized likelihood aggregation.</text>
+          </g>
+        </svg>
+      `;
+    }
+
+    function buildVapoSvg() {
+      return `
+        <svg viewBox="0 0 980 520" role="img" aria-label="VAPO 价值分支示意图">
+          <rect x="16" y="16" width="948" height="488" rx="26" fill="rgba(255,255,255,0.62)" />
+          <text x="40" y="44" font-family="Iowan Old Style, Palatino Linotype, serif" font-size="28" fill="#1d2f2b">Why VAPO says the value branch should come back</text>
+          <g transform="translate(56 94)">
+            <rect x="0" y="0" width="250" height="300" rx="22" fill="rgba(255,255,255,0.84)" stroke="rgba(29,47,43,0.08)" />
+            <text x="24" y="40" font-family="Iowan Old Style, Palatino Linotype, serif" font-size="24" fill="#1d2f2b">Prompt + rollout</text>
+            <text x="24" y="72" font-family="Avenir Next, PingFang SC, sans-serif" font-size="13" fill="#576761">Long CoT, sparse reward, heterogeneous lengths</text>
+            <rect x="24" y="112" width="196" height="56" rx="16" fill="rgba(49,85,125,0.12)" stroke="rgba(49,85,125,0.16)" />
+            <text x="48" y="146" font-family="Avenir Next, PingFang SC, sans-serif" font-size="18" fill="#31557d">Policy trajectory</text>
+            <rect x="24" y="198" width="196" height="56" rx="16" fill="rgba(49,85,125,0.12)" stroke="rgba(49,85,125,0.16)" />
+            <text x="74" y="232" font-family="Avenir Next, PingFang SC, sans-serif" font-size="18" fill="#31557d">Reward</text>
+          </g>
+          <g transform="translate(374 94)">
+            <rect x="0" y="0" width="250" height="300" rx="22" fill="rgba(49,85,125,0.08)" stroke="rgba(49,85,125,0.14)" />
+            <text x="24" y="40" font-family="Iowan Old Style, Palatino Linotype, serif" font-size="24" fill="#1d2f2b">Value branch</text>
+            <text x="24" y="72" font-family="Avenir Next, PingFang SC, sans-serif" font-size="13" fill="#576761">Designed to handle value bias + sparse credit assignment</text>
+            <rect x="24" y="112" width="196" height="56" rx="16" fill="#ffffff" stroke="rgba(29,47,43,0.08)" />
+            <text x="58" y="146" font-family="Avenir Next, PingFang SC, sans-serif" font-size="18" fill="#1d2f2b">Learned value</text>
+            <rect x="24" y="198" width="196" height="56" rx="16" fill="#ffffff" stroke="rgba(29,47,43,0.08)" />
+            <text x="48" y="232" font-family="Avenir Next, PingFang SC, sans-serif" font-size="18" fill="#1d2f2b">Advantage estimate</text>
+          </g>
+          <g transform="translate(692 94)">
+            <rect x="0" y="0" width="232" height="300" rx="22" fill="rgba(255,255,255,0.84)" stroke="rgba(29,47,43,0.08)" />
+            <text x="24" y="40" font-family="Iowan Old Style, Palatino Linotype, serif" font-size="24" fill="#1d2f2b">Policy update</text>
+            <text x="24" y="72" font-family="Avenir Next, PingFang SC, sans-serif" font-size="13" fill="#576761">Long-CoT-aware PPO-style update</text>
+            <rect x="24" y="112" width="184" height="56" rx="16" fill="rgba(24,59,99,0.12)" stroke="rgba(24,59,99,0.16)" />
+            <text x="50" y="146" font-family="Avenir Next, PingFang SC, sans-serif" font-size="18" fill="#183b63">Actor optimization</text>
+            <rect x="24" y="198" width="184" height="56" rx="16" fill="rgba(24,59,99,0.06)" stroke="rgba(24,59,99,0.12)" />
+            <text x="42" y="232" font-family="Avenir Next, PingFang SC, sans-serif" font-size="16" fill="#183b63">More precise credit assignment</text>
+          </g>
+          <path d="M 306 234 C 338 234, 338 234, 374 234" fill="none" stroke="#31557d" stroke-width="4" marker-end="url(#arrowV)" />
+          <path d="M 624 234 C 658 234, 658 234, 692 234" fill="none" stroke="#31557d" stroke-width="4" marker-end="url(#arrowV)" />
+          <defs>
+            <marker id="arrowV" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#31557d"></path>
+            </marker>
+          </defs>
+        </svg>
+      `;
+    }
+
+    function buildRelationsSvg() {
+      return `
+        <svg viewBox="0 0 980 560" role="img" aria-label="GRPO 系列算法关系图">
+          <rect x="14" y="14" width="952" height="532" rx="26" fill="rgba(255,255,255,0.58)" />
+          <text x="38" y="44" font-family="Iowan Old Style, Palatino Linotype, serif" font-size="28" fill="#1d2f2b">Algorithm relationships</text>
+          <g>
+            <circle cx="240" cy="250" r="64" fill="rgba(24,59,99,0.14)" stroke="rgba(24,59,99,0.22)" />
+            <text x="202" y="246" font-family="Iowan Old Style, Palatino Linotype, serif" font-size="34" fill="#1d2f2b">GRPO</text>
+            <text x="185" y="272" font-family="Avenir Next, PingFang SC, sans-serif" font-size="13" fill="#576761">critic-free origin</text>
+          </g>
+          <g>
+            <circle cx="522" cy="134" r="50" fill="rgba(49,85,125,0.14)" stroke="rgba(49,85,125,0.22)" />
+            <text x="486" y="138" font-family="Iowan Old Style, Palatino Linotype, serif" font-size="28" fill="#1d2f2b">VAPO</text>
+            <text x="470" y="161" font-family="Avenir Next, PingFang SC, sans-serif" font-size="12" fill="#576761">value returns</text>
+          </g>
+          <g>
+            <circle cx="530" cy="256" r="54" fill="rgba(24,59,99,0.12)" stroke="rgba(24,59,99,0.18)" />
+            <text x="494" y="260" font-family="Iowan Old Style, Palatino Linotype, serif" font-size="28" fill="#1d2f2b">DAPO</text>
+            <text x="474" y="283" font-family="Avenir Next, PingFang SC, sans-serif" font-size="12" fill="#576761">refine GRPO</text>
+          </g>
+          <g>
+            <circle cx="520" cy="388" r="54" fill="rgba(24,59,99,0.12)" stroke="rgba(24,59,99,0.18)" />
+            <text x="468" y="392" font-family="Iowan Old Style, Palatino Linotype, serif" font-size="26" fill="#1d2f2b">Dr.GRPO</text>
+            <text x="468" y="415" font-family="Avenir Next, PingFang SC, sans-serif" font-size="12" fill="#576761">debias GRPO</text>
+          </g>
+          <g>
+            <circle cx="758" cy="250" r="58" fill="rgba(49,85,125,0.14)" stroke="rgba(49,85,125,0.2)" />
+            <text x="722" y="254" font-family="Iowan Old Style, Palatino Linotype, serif" font-size="30" fill="#1d2f2b">GSPO</text>
+            <text x="685" y="277" font-family="Avenir Next, PingFang SC, sans-serif" font-size="12" fill="#576761">sequence-level shift</text>
+          </g>
+          <g>
+            <circle cx="756" cy="404" r="46" fill="rgba(49,85,125,0.08)" stroke="rgba(49,85,125,0.16)" />
+            <text x="720" y="408" font-family="Iowan Old Style, Palatino Linotype, serif" font-size="26" fill="#1d2f2b">DHPO</text>
+            <text x="700" y="431" font-family="Avenir Next, PingFang SC, sans-serif" font-size="12" fill="#576761">mix token + sequence</text>
+          </g>
+          <g>
+            <circle cx="520" cy="500" r="40" fill="rgba(24,59,99,0.08)" stroke="rgba(24,59,99,0.14)" />
+            <text x="470" y="505" font-family="Iowan Old Style, Palatino Linotype, serif" font-size="22" fill="#1d2f2b">REINFORCE++</text>
+          </g>
+          <path d="M 304 216 C 382 174, 426 154, 472 140" fill="none" stroke="#31557d" stroke-width="3.5" stroke-linecap="round" />
+          <path d="M 304 248 C 368 248, 428 252, 476 254" fill="none" stroke="#183b63" stroke-width="3.5" stroke-linecap="round" />
+          <path d="M 300 288 C 364 320, 422 352, 472 380" fill="none" stroke="#183b63" stroke-width="3.5" stroke-linecap="round" />
+          <path d="M 584 256 C 640 256, 688 252, 700 250" fill="none" stroke="#5d7ea3" stroke-width="3.5" stroke-linecap="round" />
+          <path d="M 560 426 C 610 426, 650 420, 706 410" fill="none" stroke="#5d7ea3" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="9 7" />
+          <path d="M 280 310 C 338 394, 404 454, 488 486" fill="none" stroke="rgba(24,59,99,0.55)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="8 8" />
+          <text x="354" y="196" font-family="Avenir Next, PingFang SC, sans-serif" font-size="12" fill="#31557d">reintroduce value</text>
+          <text x="348" y="239" font-family="Avenir Next, PingFang SC, sans-serif" font-size="12" fill="#183b63">refine recipe</text>
+          <text x="350" y="346" font-family="Avenir Next, PingFang SC, sans-serif" font-size="12" fill="#183b63">fix bias</text>
+          <text x="640" y="230" font-family="Avenir Next, PingFang SC, sans-serif" font-size="12" fill="#5d7ea3">change granularity</text>
+          <text x="620" y="390" font-family="Avenir Next, PingFang SC, sans-serif" font-size="12" fill="#5d7ea3">hybridize</text>
+        </svg>
+      `;
+    }
+
+    function reliabilityClass(reliability) {
+      return reliability === 'A' ? 'reliability-a' : 'reliability-b';
+    }
+
+    function familyBadge(source) {
+      if (source.family === 'paper') return 'Paper';
+      if (source.family === 'official') return 'Official';
+      return 'Docs / Blog';
+    }
+
+    function compareBadge(kind, text) {
+      const klass = kind === 'yes' ? 'comparable-yes' : kind === 'partial' ? 'comparable-partial' : 'comparable-no';
+      return `<span class="${klass}">${text}</span>`;
+    }
+
+    function renderAlgorithmCards() {
+      const grid = document.getElementById('algorithmGrid');
+      grid.innerHTML = algorithms.map((algo) => `
+        <article class="card reveal" id="card-${algo.id}">
+          <div class="card-header">
+            <div class="algorithm-title">
+              <h3>${algo.name}</h3>
+              <span class="date-tag">${algo.date}</span>
+              <span class="category-tag">${algo.category}</span>
+            </div>
+            <p class="algorithm-subtitle">${algo.fullName}</p>
+            <div class="algorithm-kicker">${algo.oneLiner}</div>
+          </div>
+          <div class="dual-toggle" data-view-root="${algo.id}">
+            <button class="active" type="button" data-view="quick">3 分钟看懂</button>
+            <button type="button" data-view="deep">深入原文</button>
+          </div>
+          <div class="view-panel active" data-panel="quick">
+            <div class="fact-grid">
+              ${algo.quickFacts.map((fact) => `
+                <div class="fact">
+                  <strong>${fact.label}</strong>
+                  <span>${fact.value}</span>
+                </div>
+              `).join('')}
+            </div>
+            <div class="bullet-stack">
+              ${algo.quickBullets.map((item) => `
+                <div class="bullet-item">
+                  <strong>${item.title}</strong>
+                  <p>${item.text}</p>
+                  <div class="source-chip-row">${renderSourceChips(item.sourceIds)}</div>
+                </div>
+              `).join('')}
+            </div>
+            <div class="fact-grid">
+              <div class="fact"><strong>优点</strong><span>${algo.pros.join(' / ')}</span></div>
+              <div class="fact"><strong>局限</strong><span>${algo.cons.join(' / ')}</span></div>
+              <div class="fact"><strong>适用任务</strong><span>${algo.useCases.join(' / ')}</span></div>
+            </div>
+          </div>
+          <div class="view-panel" data-panel="deep">
+            <div class="bullet-stack">
+              ${algo.deepBullets.map((item) => `
+                <div class="bullet-item">
+                  <strong>${item.title}</strong>
+                  <p>${item.text}</p>
+                  <div class="source-chip-row">${renderSourceChips(item.sourceIds)}</div>
+                </div>
+              `).join('')}
+            </div>
+            <details class="formula-box">
+              <summary>
+                <span>${algo.formulaTitle}</span>
+                <span>展开</span>
+              </summary>
+              <div class="formula-content">
+                <div class="formula-code">${escapeHtml(algo.formulaBody)}</div>
+              </div>
+            </details>
+            <div class="source-chip-row">${renderSourceChips(algo.links)}</div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderComparisonRows() {
+      const tbody = document.getElementById('compareBody');
+      tbody.innerHTML = comparisonRows.map((row) => `
+        <tr>
+          <td>
+            <strong>${row.name}</strong>
+            <div class="source-chip-row">${renderSourceChips(row.links)}</div>
+          </td>
+          <td>${row.base}</td>
+          <td>${row.reward}</td>
+          <td>${row.benchmark}</td>
+          <td>
+            <div class="score-tag">${row.score}</div>
+            <div>${row.scoreNote}</div>
+          </td>
+          <td>${row.cost}</td>
+          <td>${compareBadge(row.comparable, row.comparableText)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderSources() {
+      const grid = document.getElementById('sourceGrid');
+      grid.innerHTML = sources.map((source) => `
+        <article class="source-card reveal" data-family="${source.family}" data-type="${source.type}">
+          <div class="source-top">
+            <div>
+              <h3>${source.title}</h3>
+              <a class="source-url" href="${source.url}" target="_blank" rel="noreferrer">${source.url}</a>
+            </div>
+            <span class="${reliabilityClass(source.reliability)}">${source.reliability}</span>
+          </div>
+          <div class="source-tags">
+            <span class="tiny-tag">${source.type.toUpperCase()}</span>
+            <span class="tiny-tag">${familyBadge(source)}</span>
+          </div>
+          <p>${source.note}</p>
+        </article>
+      `).join('');
+    }
+
+    function renderFrontier() {
+      const grid = document.getElementById('frontierGrid');
+      grid.innerHTML = frontierCards.map((card) => `
+        <article class="watch-card">
+          <span class="tiny-tag">Frontier Watch</span>
+          <h3>${card.title}</h3>
+          <p class="frontier-note" style="margin-bottom:12px;">${card.subtitle}</p>
+          <p>${card.body}</p>
+          <ul>
+            ${card.bullets.map((bullet) => `<li>${bullet}</li>`).join('')}
+          </ul>
+          <div class="source-chip-row">${renderSourceChips(card.sourceIds)}</div>
+        </article>
+      `).join('');
+    }
+
+    function setTopSourceRows() {
+      document.getElementById('heroSources').innerHTML = renderSourceChips(['deepseekmath-paper', 'dapo-paper', 'gspo-paper', 'vapo-paper']);
+      document.getElementById('baselineSources').innerHTML = renderSourceChips(['deepseekmath-paper', 'drgrpo-paper', 'hf-evolution-blog']);
+      document.getElementById('compareSources').innerHTML = renderSourceChips(['dapo-project', 'vapo-paper', 'gspo-blog', 'reinforcepp-paper']);
+    }
+
+    function bindViewToggles() {
+      document.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-view-root] button');
+        if (!button) return;
+        const root = button.parentElement;
+        const card = root.closest('.card');
+        const panelName = button.dataset.view;
+        root.querySelectorAll('button').forEach((btn) => btn.classList.toggle('active', btn === button));
+        card.querySelectorAll('.view-panel').forEach((panel) => panel.classList.toggle('active', panel.dataset.panel === panelName));
+      });
+    }
+
+    function bindSourceFilters() {
+      const row = document.getElementById('filterRow');
+      const cards = () => Array.from(document.querySelectorAll('.source-card'));
+      row.addEventListener('click', (event) => {
+        const button = event.target.closest('.filter-chip');
+        if (!button) return;
+        row.querySelectorAll('.filter-chip').forEach((item) => item.classList.toggle('active', item === button));
+        const filter = button.dataset.filter;
+        cards().forEach((card) => {
+          const match = filter === 'all'
+            || (filter === 'paper' && card.dataset.family === 'paper')
+            || (filter === 'official' && card.dataset.family === 'official')
+            || (filter === 'docs' && card.dataset.family === 'docs');
+          card.hidden = !match;
+        });
+      });
+    }
+
+    function bindScrollProgress() {
+      const progressBar = document.getElementById('progressBar');
+      const progressText = document.getElementById('progressText');
+      const chips = Array.from(document.querySelectorAll('.toc-chip'));
+      const sections = chips
+        .map((chip) => document.getElementById(chip.dataset.target))
+        .filter(Boolean);
+
+      const updateProgress = () => {
+        const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = scrollable > 0 ? (window.scrollY / scrollable) * 100 : 0;
+        progressBar.style.width = `${Math.min(progress, 100)}%`;
+        progressText.textContent = `${Math.round(Math.min(progress, 100))}%`;
+      };
+
+      const observer = new IntersectionObserver((entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (!visible) return;
+        chips.forEach((chip) => chip.classList.toggle('active', chip.dataset.target === visible.target.id));
+      }, {
+        rootMargin: '-25% 0px -55% 0px',
+        threshold: [0.2, 0.45, 0.7]
+      });
+
+      sections.forEach((section) => observer.observe(section));
+      updateProgress();
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      window.addEventListener('resize', updateProgress);
+    }
+
+    function bindReveal() {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, {
+        threshold: 0.12,
+        rootMargin: '0px 0px -8% 0px'
+      });
+
+      document.querySelectorAll('.reveal').forEach((item) => observer.observe(item));
+    }
+
+    function paintSvgs() {
+      document.getElementById('timelineSvg').innerHTML = buildTimelineSvg();
+      document.getElementById('mapSvg').innerHTML = buildMapSvg();
+      document.getElementById('granularitySvg').innerHTML = buildGranularitySvg();
+      document.getElementById('vapoSvg').innerHTML = buildVapoSvg();
+      document.getElementById('relationsSvg').innerHTML = buildRelationsSvg();
+    }
+
+    paintSvgs();
+    renderAlgorithmCards();
+    renderComparisonRows();
+    renderSources();
+    renderFrontier();
+    setTopSourceRows();
+    bindViewToggles();
+    bindSourceFilters();
+    bindScrollProgress();
+    bindReveal();
+  </script>
+</body>
+</html>

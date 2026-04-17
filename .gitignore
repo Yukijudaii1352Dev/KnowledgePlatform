@@ -1,0 +1,20 @@
+# 原始知识文档（只用于生成前端页面，不需要部署）
+content/
+
+# 系统文件
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# 编辑器
+.vscode/
+.idea/
+
+# Node modules (如果未来引入构建工具)
+node_modules/
+
+# 日志
+*.log
+nohup.out

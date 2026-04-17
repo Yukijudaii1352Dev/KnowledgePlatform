@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大模型 RL 算法总结 · AI Knowledge Hub</title>
+<link rel="stylesheet" href="../../assets/css/common.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<style>
+/* ---- Page-specific styles ---- */
+.page-hero { padding: 36px 0 28px; border-bottom: 1px solid var(--border); }
+.page-hero h1 { font-size: clamp(1.7rem,3.5vw,2.3rem); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 12px; }
+.page-hero-desc { color: var(--text-secondary); font-size: 1rem; max-width: 65ch; margin-bottom: 18px; }
+.meta-row { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Tab Navigation */
+.tab-nav {
+  position: sticky; top: 56px; z-index: 90;
+  background: rgba(248,249,252,0.95);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+.tab-nav-inner { display: flex; gap: 0; }
+.tab-btn {
+  padding: 14px 20px; font-size: 0.88rem; font-weight: 500;
+  color: var(--text-muted); border: none; background: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer; white-space: nowrap; transition: all 0.2s;
+}
+.tab-btn:hover { color: var(--accent); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.tab-panel { display: none; padding: 32px 0 48px; }
+.tab-panel.active { display: block; }
+
+/* ============ KNOWLEDGE GRAPH ============ */
+#graph-container {
+  width: 100%; height: 520px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); overflow: hidden;
+  box-shadow: var(--shadow-sm); position: relative;
+}
+#graph-container svg { width: 100%; height: 100%; }
+.graph-node { cursor: pointer; }
+.graph-node circle {
+  stroke-width: 2.5; transition: all 0.2s;
+}
+.graph-node:hover circle {
+  filter: drop-shadow(0 0 8px rgba(91,99,211,0.4));
+  stroke-width: 3.5;
+}
+.graph-node text {
+  font-family: -apple-system, "SF Pro Display", "Inter", sans-serif;
+  font-weight: 700; fill: var(--text);
+  pointer-events: none;
+}
+.graph-node .node-sub {
+  font-size: 10px; font-weight: 400; fill: var(--text-muted);
+}
+.graph-link {
+  stroke: var(--border-strong); stroke-width: 1.8;
+  fill: none; marker-end: url(#arrowhead);
+}
+.graph-link-label {
+  font-size: 10px; fill: var(--text-dim);
+  font-family: -apple-system, "SF Pro Display", "Inter", sans-serif;
+}
+.graph-legend {
+  position: absolute; bottom: 12px; left: 16px;
+  display: flex; gap: 16px; font-size: 0.78rem; color: var(--text-muted);
+}
+.graph-legend-item { display: flex; align-items: center; gap: 5px; }
+.graph-legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+
+/* ============ TIMELINE TAB ============ */
+.timeline { position: relative; padding-left: 36px; }
+.timeline::before {
+  content: ''; position: absolute; left: 14px; top: 0; bottom: 0;
+  width: 2px; background: var(--border-strong);
+}
+.tl-item { position: relative; margin-bottom: 28px; }
+.tl-dot {
+  position: absolute; left: -36px; top: 4px;
+  width: 12px; height: 12px; border-radius: 50%;
+  background: var(--accent); border: 3px solid var(--bg);
+  box-shadow: 0 0 0 2px var(--accent-border); z-index: 1;
+}
+.tl-dot.milestone { width: 16px; height: 16px; left: -38px; top: 2px; background: var(--green); box-shadow: 0 0 0 2px rgba(34,160,107,0.25); }
+.tl-date { font-size: 0.78rem; color: var(--text-dim); font-weight: 600; margin-bottom: 4px; letter-spacing: 0.02em; }
+.tl-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 18px 22px;
+  box-shadow: var(--shadow-sm); transition: all 0.25s; cursor: pointer;
+}
+.tl-card:hover { box-shadow: var(--shadow-md); border-color: var(--accent-border); }
+.tl-card h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+.tl-card .tl-summary { font-size: 0.88rem; color: var(--text-secondary); line-height: 1.6; }
+.tl-card .tl-inherit {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin-top: 8px; padding: 3px 10px; border-radius: 999px;
+  background: var(--accent-soft); font-size: 0.76rem; color: var(--accent); font-weight: 500;
+}
+.tl-card .tl-paper-link {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin-top: 8px; margin-left: 6px; padding: 3px 10px; border-radius: 999px;
+  background: var(--cyan-soft); font-size: 0.76rem; color: var(--cyan); font-weight: 500;
+  text-decoration: none; transition: all 0.2s;
+}
+.tl-card .tl-paper-link:hover { background: rgba(8,145,178,0.15); }
+.tl-org-badge {
+  display: inline-flex; padding: 2px 8px; border-radius: 999px;
+  background: var(--purple-soft); font-size: 0.72rem; color: var(--purple); font-weight: 600;
+  margin-left: 8px; vertical-align: middle;
+}
+
+/* ============ ALGORITHM DETAIL TAB ============ */
+.algo-list { display: flex; flex-direction: column; gap: 24px; }
+.algo-block {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm);
+}
+.algo-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 24px; cursor: pointer;
+  border-bottom: 1px solid transparent; transition: all 0.2s;
+}
+.algo-header:hover { background: var(--bg-card-hover); }
+.algo-header.expanded { border-bottom-color: var(--border); }
+.algo-header-left { display: flex; align-items: center; gap: 14px; }
+.algo-num {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: var(--accent-soft); color: var(--accent);
+  display: grid; place-items: center; font-weight: 800; font-size: 0.85rem; flex-shrink: 0;
+}
+.algo-header h3 { font-size: 1.1rem; font-weight: 700; color: var(--text); }
+.algo-header .algo-subtitle { font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; }
+.mode-toggle { display: flex; gap: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+.mode-btn {
+  padding: 6px 14px; font-size: 0.78rem; font-weight: 500;
+  border: none; background: var(--bg-surface); color: var(--text-muted);
+  cursor: pointer; transition: all 0.2s;
+}
+.mode-btn.active { background: var(--accent); color: #fff; }
+.algo-expand-icon { font-size: 1.2rem; color: var(--text-dim); transition: transform 0.3s; margin-left: 12px; }
+.algo-header.expanded .algo-expand-icon { transform: rotate(180deg); }
+.algo-body { display: none; padding: 24px; }
+.algo-body.show { display: block; }
+.algo-body h4 { font-size: 1rem; font-weight: 700; color: var(--text); margin: 18px 0 10px; }
+.algo-body h4:first-child { margin-top: 0; }
+.algo-body p { font-size: 0.92rem; color: var(--text-secondary); line-height: 1.75; margin-bottom: 10px; }
+.algo-body ul, .algo-body ol { padding-left: 20px; margin-bottom: 12px; }
+.algo-body li { font-size: 0.92rem; color: var(--text-secondary); line-height: 1.75; margin-bottom: 6px; }
+.algo-body li strong { color: var(--text); }
+.algo-body .formula-box {
+  background: var(--bg-surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 16px 20px; margin: 14px 0; overflow-x: auto;
+}
+.algo-body .key-point {
+  background: var(--accent-softer); border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 14px 18px; margin: 14px 0; font-size: 0.92rem; color: var(--text);
+}
+.algo-body .key-point strong { color: var(--accent); }
+.algo-body .img-wrap { margin: 16px 0; text-align: center; }
+.algo-body .img-wrap img { max-width: 100%; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+.algo-body .img-caption { font-size: 0.8rem; color: var(--text-dim); margin-top: 8px; text-align: center; }
+
+/* Quiz */
+.quiz-box {
+  background: var(--bg-surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px; margin-top: 20px;
+}
+.quiz-box h5 { font-size: 0.9rem; font-weight: 700; color: var(--accent); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.quiz-box p { font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 12px; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  padding: 10px 14px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--bg-card);
+  font-size: 0.86rem; color: var(--text-secondary); cursor: pointer; transition: all 0.2s;
+}
+.quiz-opt:hover { border-color: var(--accent-border); background: var(--accent-softer); }
+.quiz-opt.correct { border-color: var(--green); background: var(--green-soft); color: var(--green); font-weight: 600; }
+.quiz-opt.wrong { border-color: var(--red); background: var(--red-soft); color: var(--red); }
+.quiz-explain {
+  display: none; margin-top: 12px; padding: 12px 14px;
+  background: var(--bg-card); border-radius: var(--radius-sm); border: 1px solid var(--border);
+  font-size: 0.85rem; color: var(--text-secondary); line-height: 1.65;
+}
+.quiz-explain.show { display: block; }
+
+/* ============ COMPARISON TAB ============ */
+.compare-overview { overflow-x: auto; margin-bottom: 32px; }
+.compare-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.compare-table th, .compare-table td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+.compare-table th {
+  background: var(--bg-surface); font-weight: 600; color: var(--text);
+  position: sticky; top: 0; font-size: 0.82rem;
+}
+.compare-table td { color: var(--text-secondary); }
+.compare-table tr:hover td { background: var(--accent-softer); }
+.compare-table .algo-name-cell { font-weight: 600; color: var(--text); white-space: nowrap; }
+
+/* Pairwise Comparison */
+.pair-section { margin-top: 36px; }
+.pair-section h3 { font-size: 1.15rem; font-weight: 700; margin-bottom: 16px; }
+.pair-selectors {
+  display: flex; gap: 16px; align-items: center; margin-bottom: 20px; flex-wrap: wrap;
+}
+.pair-select {
+  padding: 8px 14px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--bg-card);
+  font-size: 0.88rem; color: var(--text); font-family: inherit; cursor: pointer; min-width: 160px;
+}
+.pair-select:focus { outline: none; border-color: var(--accent); }
+.pair-vs { font-size: 1.1rem; font-weight: 800; color: var(--text-dim); }
+.pair-result { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.pair-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow-sm);
+}
+.pair-card h4 { font-size: 1.05rem; font-weight: 700; color: var(--accent); margin-bottom: 12px; }
+.pair-card .pair-item { margin-bottom: 10px; }
+.pair-card .pair-label { font-size: 0.78rem; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 3px; }
+.pair-card .pair-val { font-size: 0.88rem; color: var(--text-secondary); line-height: 1.6; }
+.pair-diff {
+  grid-column: 1 / -1;
+  background: var(--accent-softer); border: 1px solid var(--accent-border);
+  border-radius: var(--radius); padding: 20px;
+}
+.pair-diff h4 { font-size: 1rem; font-weight: 700; color: var(--accent); margin-bottom: 10px; }
+.pair-diff p { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.7; }
+
+@media (max-width: 768px) {
+  .pair-result { grid-template-columns: 1fr; }
+  .mode-toggle { display: none; }
+  .algo-header { flex-wrap: wrap; gap: 10px; }
+  #graph-container { height: 400px; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="shell">
+    <div class="topbar-inner">
+      <a class="brand" href="../../index.html">
+        <div class="brand-icon">AI</div>
+        <div>
+          <div class="brand-text">AI Knowledge Hub</div>
+          <div class="brand-sub">AI 从业者的知识共享平台</div>
+        </div>
+      </a>
+    </div>
+  </div>
+</header>
+
+<div class="shell-narrow">
+  <div class="breadcrumb">
+    <a href="../../index.html">首页</a> <span class="sep">/</span>
+    <a href="index.html">LLM</a> <span class="sep">/</span>
+    <span class="current">强化学习 (RLVR)</span>
+  </div>
+</div>
+
+<div class="shell-narrow">
+  <div class="page-hero">
+    <h1>🎯 大模型 RL 算法总结 <span style="font-size:0.55em;color:var(--text-dim);font-weight:400">2026.03 版</span></h1>
+    <p class="page-hero-desc">
+      回顾 PPO、DPO、GRPO、DAPO、Dr.GRPO、GPG、GMPO、CISPO、GFPO、GSPO、SAPO、GDPO 的发展历程，
+      系统梳理大模型强化学习从经典到前沿的技术演化。
+    </p>
+    <div class="meta-row">
+      <span class="pill"><strong>12</strong> 个算法</span>
+      <span class="pill">📅 2026 年 3 月</span>
+      <span class="pill">🏷️ RLVR · RLHF · Policy Optimization</span>
+    </div>
+  </div>
+</div>
+
+<!-- Tab Navigation -->
+<div class="tab-nav">
+  <div class="shell-narrow">
+    <div class="tab-nav-inner">
+      <button class="tab-btn active" data-tab="timeline">📐 时间线</button>
+      <button class="tab-btn" data-tab="graph">🕸️ 算法演化图谱</button>
+      <button class="tab-btn" data-tab="algorithms">📖 算法详解</button>
+      <button class="tab-btn" data-tab="compare">⚖️ 算法对比</button>
+    </div>
+  </div>
+</div>
+
+<div class="shell-narrow">
+
+<!-- ==================== TAB 0: TIMELINE ==================== -->
+<div class="tab-panel active" id="tab-timeline">
+  <h2 class="section-title mb-4">算法演化时间线</h2>
+  <p class="section-desc">按提出时间排列，标注机构、论文链接和继承关系。点击卡片跳转到算法详解。</p>
+  <div class="timeline" id="timeline-container">
+    <!-- rendered by JS -->
+  </div>
+</div>
+
+<!-- ==================== TAB 1: KNOWLEDGE GRAPH ==================== -->
+<div class="tab-panel" id="tab-graph">
+  <h2 class="section-title mb-4">算法演化知识图谱</h2>
+  <p class="section-desc">网络结构展示 12 个 RL 算法的继承与改进关系。拖拽节点可调整布局，点击节点跳转至算法详解。</p>
+  <div id="graph-container">
+    <svg id="graph-svg"></svg>
+    <div class="graph-legend">
+      <div class="graph-legend-item"><div class="graph-legend-dot" style="background:#22a06b"></div>奠基算法</div>
+      <div class="graph-legend-item"><div class="graph-legend-dot" style="background:#5b63d3"></div>核心改进</div>
+      <div class="graph-legend-item"><div class="graph-legend-dot" style="background:#e8820c"></div>特化优化</div>
+      <div class="graph-legend-item"><div class="graph-legend-dot" style="background:#0891b2"></div>架构专用</div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 2: ALGORITHM DETAILS ==================== -->
+<div class="tab-panel" id="tab-algorithms">
+  <h2 class="section-title mb-4">算法详解</h2>
+  <p class="section-desc">点击展开查看每个算法。可切换「核心要点」与「深入细节」模式。切换到「深入细节」后可查看完整算法和练习题。</p>
+  <div class="algo-list" id="algo-list"></div>
+</div>
+
+<!-- ==================== TAB 3: COMPARISON ==================== -->
+<div class="tab-panel" id="tab-compare">
+  <h2 class="section-title mb-4">算法对比总览</h2>
+  <p class="section-desc">横向比较所有算法的核心维度。</p>
+  <div class="compare-overview">
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>算法</th>
+          <th>核心动机</th>
+          <th>优势估计</th>
+          <th>重要性采样</th>
+          <th>长度处理</th>
+          <th>额外机制</th>
+        </tr>
+      </thead>
+      <tbody id="compare-tbody"></tbody>
+    </table>
+  </div>
+  <div class="pair-section">
+    <h3>🔍 两两对比</h3>
+    <p style="font-size:0.9rem;color:var(--text-secondary);margin-bottom:16px">选择两个算法进行更细节的对比分析。</p>
+    <div class="pair-selectors">
+      <select class="pair-select" id="pair-a"></select>
+      <span class="pair-vs">VS</span>
+      <select class="pair-select" id="pair-b"></select>
+      <button onclick="doPairCompare()" style="padding:8px 20px;border-radius:var(--radius-sm);border:none;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;font-size:0.88rem;">对比</button>
+    </div>
+    <div class="pair-result" id="pair-result"></div>
+  </div>
+</div>
+
+</div><!-- shell-narrow -->
+
+<footer>
+  <div class="shell">
+    <p>AI Knowledge Hub © 2026 · 社区共建的 AI 知识平台</p>
+  </div>
+</footer>
+
+<script src="rlvr-data.js"></script>
+<script src="rlvr-logic.js"></script>
+</body>
+</html>

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Knowledge Hub · AI 知识平台</title>
+<link rel="stylesheet" href="assets/css/common.css">
+<style>
+/* Hero Section */
+.hero {
+  padding: 72px 0 56px;
+  text-align: center;
+  position: relative;
+  background: linear-gradient(180deg, rgba(102,126,234,0.04) 0%, transparent 100%);
+}
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 7px 16px; border-radius: 999px;
+  background: var(--accent-soft); border: 1px solid var(--accent-border);
+  font-size: 0.84rem; color: var(--accent); font-weight: 500;
+  margin-bottom: 22px;
+}
+.hero-eyebrow::before {
+  content: ''; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100% { opacity:1 } 50% { opacity:0.3 } }
+.hero h1 {
+  font-size: clamp(2rem, 4.5vw, 3.2rem);
+  font-weight: 800; letter-spacing: -0.03em; line-height: 1.2;
+  color: var(--text);
+}
+.hero h1 em {
+  font-style: normal;
+  background: var(--gradient-1);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero-desc {
+  max-width: 640px; margin: 18px auto 0;
+  font-size: 1.08rem; color: var(--text-secondary); line-height: 1.75;
+}
+.hero-stats {
+  display: flex; justify-content: center; gap: 48px;
+  margin-top: 36px; flex-wrap: wrap;
+}
+.hero-stat-num {
+  font-size: 2rem; font-weight: 800;
+  background: var(--gradient-2);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero-stat-label { font-size: 0.84rem; color: var(--text-dim); margin-top: 2px; }
+
+/* Domain Cards */
+.domains-section { padding: 32px 0 80px; }
+.domain-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  cursor: pointer;
+  transition: all 0.28s ease;
+  position: relative; overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.domain-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  opacity: 0; transition: opacity 0.28s;
+}
+.domain-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--border-strong);
+}
+.domain-card:hover::before { opacity: 1; }
+.domain-card:nth-child(1)::before { background: var(--gradient-1); }
+.domain-card:nth-child(2)::before { background: var(--gradient-2); }
+.domain-card:nth-child(3)::before { background: var(--gradient-5); }
+.domain-card:nth-child(4)::before { background: var(--gradient-3); }
+.domain-card:nth-child(5)::before { background: var(--gradient-6); }
+.domain-card:nth-child(6)::before { background: var(--gradient-7); }
+.domain-card:nth-child(7)::before { background: var(--gradient-4); }
+.domain-card:nth-child(8)::before { background: var(--gradient-8); }
+.domain-icon {
+  width: 48px; height: 48px; border-radius: 12px;
+  display: grid; place-items: center; font-size: 22px; margin-bottom: 16px;
+}
+.d1 .domain-icon { background: rgba(102,126,234,0.1); }
+.d2 .domain-icon { background: rgba(6,182,212,0.1); }
+.d3 .domain-icon { background: rgba(236,72,153,0.1); }
+.d4 .domain-icon { background: rgba(245,158,11,0.1); }
+.d5 .domain-icon { background: rgba(249,115,22,0.1); }
+.d6 .domain-icon { background: rgba(20,184,166,0.1); }
+.d7 .domain-icon { background: rgba(16,185,129,0.1); }
+.d8 .domain-icon { background: rgba(139,92,246,0.1); }
+.domain-name { font-size: 1.12rem; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+.domain-desc { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 14px; line-height: 1.65; }
+.domain-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.domain-count {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 0.82rem; color: var(--text-dim);
+}
+.domain-count::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent); opacity: 0.5;
+}
+.domain-arrow {
+  position: absolute; right: 22px; bottom: 22px;
+  width: 30px; height: 30px; border-radius: 8px;
+  background: var(--bg-surface);
+  display: grid; place-items: center;
+  color: var(--text-dim); font-size: 15px;
+  transition: all 0.28s;
+}
+.domain-card:hover .domain-arrow {
+  background: var(--accent-soft); color: var(--accent);
+  transform: translateX(3px);
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="shell">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <div class="brand-icon">AI</div>
+        <div>
+          <div class="brand-text">AI Knowledge Hub</div>
+          <div class="brand-sub">AI 从业者的知识共享平台</div>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="#domains">知识领域</a>
+        <a href="#">热门内容</a>
+        <a href="#">贡献指南</a>
+        <a href="#">关于</a>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="shell">
+    <span class="hero-eyebrow">2026 · 持续更新中</span>
+    <h1>连接 AI 各领域<br>构建<em>共享知识体系</em></h1>
+    <p class="hero-desc">
+      汇聚机器学习、计算机视觉、大语言模型、多模态、AIGC、具身智能、AI Infra、世界模型八大领域的前沿知识，
+      帮助 AI 从业者系统化学习、跨领域交流、追踪最新进展。
+    </p>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hero-stat-num">8</div>
+        <div class="hero-stat-label">核心领域</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num">50+</div>
+        <div class="hero-stat-label">知识专题</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num">200+</div>
+        <div class="hero-stat-label">论文解读</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num">Open</div>
+        <div class="hero-stat-label">社区共建</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="domains-section" id="domains">
+  <div class="shell">
+    <h2 class="section-title">🗂️ 知识领域</h2>
+    <p class="section-desc">选择一个领域开始探索，每个领域包含多个二级专题，持续由社区贡献者更新。</p>
+    <div class="grid-auto">
+
+      <div class="domain-card d1" onclick="alert('机器学习领域页面建设中，敬请期待')">
+        <div class="domain-icon">🧠</div>
+        <div class="domain-name">机器学习</div>
+        <div class="domain-desc">经典机器学习理论、优化方法、统计学习，以及前沿的 AutoML 与联邦学习等方向。</div>
+        <div class="domain-tags">
+          <span class="tag">监督学习</span><span class="tag">无监督学习</span><span class="tag">优化理论</span><span class="tag">AutoML</span>
+        </div>
+        <div class="domain-count">6 个专题</div>
+        <div class="domain-arrow">→</div>
+      </div>
+
+      <div class="domain-card d2" onclick="alert('计算机视觉领域页面建设中，敬请期待')">
+        <div class="domain-icon">👁️</div>
+        <div class="domain-name">计算机视觉</div>
+        <div class="domain-desc">从目标检测到图像生成，涵盖 2D/3D 视觉理解、视觉基础模型、视频理解等前沿方向。</div>
+        <div class="domain-tags">
+          <span class="tag">目标检测</span><span class="tag">图像分割</span><span class="tag">3D视觉</span><span class="tag">视觉基础模型</span>
+        </div>
+        <div class="domain-count">8 个专题</div>
+        <div class="domain-arrow">→</div>
+      </div>
+
+      <div class="domain-card d3" onclick="window.location.href='pages/llm/index.html'">
+        <div class="domain-icon">💬</div>
+        <div class="domain-name">大语言模型 (LLM)</div>
+        <div class="domain-desc">大语言模型的预训练、对齐、推理优化与应用，从 GPT 到 DeepSeek-R1 的完整技术演进。</div>
+        <div class="domain-tags">
+          <span class="tag">预训练</span><span class="tag active">强化学习</span><span class="tag">对齐</span><span class="tag">推理优化</span><span class="tag">RAG</span><span class="tag">Agent</span>
+        </div>
+        <div class="domain-count">12 个专题 · 含已上线内容</div>
+        <div class="domain-arrow">→</div>
+      </div>
+
+      <div class="domain-card d4" onclick="alert('多模态领域页面建设中，敬请期待')">
+        <div class="domain-icon">🔗</div>
+        <div class="domain-name">多模态</div>
+        <div class="domain-desc">视觉-语言模型、跨模态对齐、多模态推理、多模态 Agent 等前沿研究方向。</div>
+        <div class="domain-tags">
+          <span class="tag">VLM</span><span class="tag">跨模态对齐</span><span class="tag">多模态推理</span><span class="tag">多模态Agent</span>
+        </div>
+        <div class="domain-count">5 个专题</div>
+        <div class="domain-arrow">→</div>
+      </div>
+
+      <div class="domain-card d5" onclick="alert('AIGC领域页面建设中，敬请期待')">
+        <div class="domain-icon">🎨</div>
+        <div class="domain-name">AIGC</div>
+        <div class="domain-desc">AI 生成内容技术，包括文本生成、图像生成、视频生成、音频合成与 3D 内容生成。</div>
+        <div class="domain-tags">
+          <span class="tag">Diffusion</span><span class="tag">文生图</span><span class="tag">视频生成</span><span class="tag">3D生成</span>
+        </div>
+        <div class="domain-count">7 个专题</div>
+        <div class="domain-arrow">→</div>
+      </div>
+
+      <div class="domain-card d6" onclick="window.location.href='pages/embodied/index.html'">
+        <div class="domain-icon">🤖</div>
+        <div class="domain-name">具身智能</div>
+        <div class="domain-desc">机器人学习、仿真到真实迁移、操作技能学习、导航与具身推理前沿。</div>
+        <div class="domain-tags">
+          <span class="tag">机器人学习</span><span class="tag">Sim2Real</span><span class="tag active">VLA 模型</span><span class="tag">导航规划</span>
+        </div>
+        <div class="domain-count">5 个专题 · 含已上线内容</div>
+        <div class="domain-arrow">→</div>
+      </div>
+
+      <div class="domain-card d7" onclick="alert('AI Infra领域页面建设中，敬请期待')">
+        <div class="domain-icon">⚙️</div>
+        <div class="domain-name">AI Infra</div>
+        <div class="domain-desc">训练框架、推理引擎、分布式系统、MLOps、模型压缩与部署等基础设施技术。</div>
+        <div class="domain-tags">
+          <span class="tag">分布式训练</span><span class="tag">推理加速</span><span class="tag">模型压缩</span><span class="tag">MLOps</span>
+        </div>
+        <div class="domain-count">6 个专题</div>
+        <div class="domain-arrow">→</div>
+      </div>
+
+      <div class="domain-card d8" onclick="alert('世界模型领域页面建设中，敬请期待')">
+        <div class="domain-icon">🌍</div>
+        <div class="domain-name">世界模型</div>
+        <div class="domain-desc">从 Sora 到通用世界模拟器，探索物理世界建模、时空预测与因果推理的最新进展。</div>
+        <div class="domain-tags">
+          <span class="tag">物理模拟</span><span class="tag">时空预测</span><span class="tag">因果推理</span><span class="tag">世界模拟器</span>
+        </div>
+        <div class="domain-count">4 个专题</div>
+        <div class="domain-arrow">→</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="shell">
+    <p>AI Knowledge Hub © 2026 · 社区共建的 AI 知识平台 · 欢迎贡献内容</p>
+  </div>
+</footer>
+
+</body>
+</html>

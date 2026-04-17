@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大语言模型 (LLM) · AI Knowledge Hub</title>
+<style>
+:root {
+  --bg: #0a0e17;
+  --bg-card: #111827;
+  --bg-card-hover: #1a2332;
+  --surface: #1e293b;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+  --accent: #6366f1;
+  --accent-soft: rgba(99,102,241,0.12);
+  --border: rgba(148,163,184,0.08);
+  --radius: 16px;
+  --max-w: 1280px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.6;
+}
+a { color: inherit; text-decoration: none; }
+.shell { width: min(var(--max-w), calc(100vw - 40px)); margin: 0 auto; }
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(10,14,23,0.88);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-inner { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; }
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand-icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  display: grid; place-items: center;
+  font-weight: 800; font-size: 18px; color: #fff;
+}
+.brand-text { font-size: 1.1rem; font-weight: 700; }
+.brand-sub { font-size: 0.82rem; color: var(--text-muted); }
+.breadcrumb {
+  display: flex; align-items: center; gap: 8px;
+  padding: 20px 0 0; font-size: 0.9rem; color: var(--text-dim);
+}
+.breadcrumb a:hover { color: var(--accent); }
+.breadcrumb span { color: var(--text-muted); }
+
+.page-header {
+  padding: 40px 0 32px;
+  border-bottom: 1px solid var(--border);
+}
+.page-header h1 {
+  font-size: 2rem; font-weight: 800; letter-spacing: -0.02em;
+  margin-bottom: 10px;
+}
+.page-header p { color: var(--text-muted); font-size: 1.05rem; max-width: 700px; }
+
+.topics-section { padding: 40px 0 80px; }
+.topics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+}
+.topic-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 24px;
+  transition: all 0.3s; cursor: pointer; position: relative;
+}
+.topic-card:hover {
+  background: var(--bg-card-hover); border-color: rgba(148,163,184,0.15);
+  transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+}
+.topic-card.ready { border-left: 3px solid var(--accent); }
+.topic-card.coming { opacity: 0.6; }
+.topic-badge {
+  display: inline-flex; padding: 4px 10px; border-radius: 999px;
+  font-size: 0.75rem; font-weight: 600; margin-bottom: 12px;
+}
+.topic-badge.live { background: rgba(16,185,129,0.15); color: #10b981; }
+.topic-badge.soon { background: rgba(148,163,184,0.1); color: var(--text-dim); }
+.topic-name { font-size: 1.1rem; font-weight: 700; margin-bottom: 8px; }
+.topic-desc { color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; }
+.topic-meta {
+  display: flex; gap: 16px; margin-top: 14px;
+  font-size: 0.82rem; color: var(--text-dim);
+}
+footer {
+  border-top: 1px solid var(--border); padding: 32px 0;
+  text-align: center; color: var(--text-dim); font-size: 0.88rem;
+}
+@media (max-width: 768px) {
+  .topics-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="shell">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html">
+        <div class="brand-icon">AI</div>
+        <div>
+          <div class="brand-text">AI Knowledge Hub</div>
+          <div class="brand-sub">AI 从业者的知识共享平台</div>
+        </div>
+      </a>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <div class="breadcrumb">
+    <a href="../index.html">首页</a> <span>/</span> <span>大语言模型 (LLM)</span>
+  </div>
+</div>
+
+<div class="shell">
+  <div class="page-header">
+    <h1>💬 大语言模型 (LLM)</h1>
+    <p>从预训练到对齐、从推理优化到 Agent 应用，系统化梳理大语言模型的关键技术与最新研究进展。</p>
+  </div>
+</div>
+
+<section class="topics-section">
+  <div class="shell">
+    <div class="topics-grid">
+
+      <div class="topic-card ready" onclick="window.location.href='rl.html'">
+        <span class="topic-badge live">✦ 已上线</span>
+        <div class="topic-name">强化学习（RL for LLM）</div>
+        <div class="topic-desc">从 PPO 到 GRPO，再到 DAPO、Dr.GRPO、GSPO 等最新算法，系统总结大模型 RL 训练的完整演化路径。</div>
+        <div class="topic-meta">
+          <span>📄 12 个算法解析</span>
+          <span>🕐 2026.03 版</span>
+        </div>
+      </div>
+
+      <div class="topic-card coming" onclick="alert('预训练专题建设中，敬请期待')">
+        <span class="topic-badge soon">即将上线</span>
+        <div class="topic-name">预训练（Pre-training）</div>
+        <div class="topic-desc">Scaling Laws、数据工程、训练稳定性、MoE 架构等预训练核心技术。</div>
+        <div class="topic-meta"><span>建设中</span></div>
+      </div>
+
+      <div class="topic-card coming" onclick="alert('对齐专题建设中，敬请期待')">
+        <span class="topic-badge soon">即将上线</span>
+        <div class="topic-name">对齐（Alignment）</div>
+        <div class="topic-desc">RLHF、DPO、Constitutional AI 等对齐方法的原理与实践。</div>
+        <div class="topic-meta"><span>建设中</span></div>
+      </div>
+
+      <div class="topic-card coming" onclick="alert('推理优化专题建设中，敬请期待')">
+        <span class="topic-badge soon">即将上线</span>
+        <div class="topic-name">推理优化（Inference）</div>
+        <div class="topic-desc">KV Cache、投机解码、量化、蒸馏等推理加速技术。</div>
+        <div class="topic-meta"><span>建设中</span></div>
+      </div>
+
+      <div class="topic-card coming" onclick="alert('RAG专题建设中，敬请期待')">
+        <span class="topic-badge soon">即将上线</span>
+        <div class="topic-name">RAG</div>
+        <div class="topic-desc">检索增强生成的架构设计、检索策略与评测方法。</div>
+        <div class="topic-meta"><span>建设中</span></div>
+      </div>
+
+      <div class="topic-card coming" onclick="alert('Agent专题建设中，敬请期待')">
+        <span class="topic-badge soon">即将上线</span>
+        <div class="topic-name">Agent</div>
+        <div class="topic-desc">基于大模型的智能体架构、工具使用、规划与多智能体协作。</div>
+        <div class="topic-meta"><span>建设中</span></div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="shell">
+    <p>AI Knowledge Hub © 2026 · 社区共建的 AI 知识平台</p>
+  </div>
+</footer>
+
+</body>
+</html>
