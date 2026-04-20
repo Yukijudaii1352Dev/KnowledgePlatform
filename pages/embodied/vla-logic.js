@@ -1,47 +1,96 @@
 // ================ GRAPH DATA ================
+// 28 models across 5 technology routes
+
 const GRAPH_NODES = [
-  // Autoregressive route
-  { id: 'rt1',        x: 100,  y: 60,   cat: 'autoregressive' },
-  { id: 'rt2',        x: 250,  y: 60,   cat: 'autoregressive' },
-  { id: 'openvla',    x: 430,  y: 60,   cat: 'autoregressive' },
-  { id: 'spatialvla', x: 610,  y: 60,   cat: 'autoregressive' },
-  // Diffusion route
-  { id: 'act',        x: 60,   y: 220,  cat: 'diffusion' },
-  { id: 'diffpolicy', x: 230,  y: 220,  cat: 'diffusion' },
-  { id: 'octo',       x: 400,  y: 220,  cat: 'diffusion' },
-  { id: 'rdt1b',      x: 560,  y: 220,  cat: 'diffusion' },
-  { id: 'grootn1',    x: 560,  y: 340,  cat: 'diffusion' },
-  // Flow matching route
-  { id: 'pi0',        x: 230,  y: 380,  cat: 'flow' },
+  // Autoregressive route (top row)
+  { id: 'rt1',        x: 60,   y: 40,   cat: 'autoregressive' },
+  { id: 'rt2',        x: 200,  y: 40,   cat: 'autoregressive' },
+  { id: 'rtx',        x: 320,  y: 40,   cat: 'autoregressive' },
+  { id: 'openvla',    x: 460,  y: 40,   cat: 'autoregressive' },
+  { id: 'univla_od',  x: 610,  y: 40,   cat: 'autoregressive' },
+
+  // Diffusion route (second row)
+  { id: 'act',        x: 60,   y: 160,  cat: 'diffusion' },
+  { id: 'diffpolicy', x: 200,  y: 160,  cat: 'diffusion' },
+  { id: 'octo',       x: 350,  y: 160,  cat: 'diffusion' },
+  { id: 'rdt1b',      x: 500,  y: 160,  cat: 'diffusion' },
+  { id: '3dda',       x: 350,  y: 240,  cat: 'diffusion' },
+
+  // Video pretraining route (side)
+  { id: 'gr1',        x: 60,   y: 300,  cat: 'video' },
+  { id: 'gr2',        x: 200,  y: 300,  cat: 'video' },
+
+  // Flow matching route (third row)
+  { id: 'pi0',        x: 200,  y: 380,  cat: 'flow' },
+  { id: 'pi0fast',    x: 350,  y: 380,  cat: 'flow' },
+  { id: 'pi05',       x: 350,  y: 440,  cat: 'flow' },
+  { id: 'smolvla',    x: 500,  y: 380,  cat: 'flow' },
+  { id: 'abotm0',     x: 500,  y: 440,  cat: 'flow' },
+
+  // Dual-system route (right side)
+  { id: 'helix',      x: 610,  y: 160,  cat: 'dual' },
+  { id: 'grootn1',    x: 610,  y: 240,  cat: 'dual' },
+  { id: 'gemini',     x: 720,  y: 240,  cat: 'dual' },
+
   // Hybrid
-  { id: 'hybridvla',  x: 430,  y: 380,  cat: 'hybrid' },
+  { id: 'hybridvla',  x: 610,  y: 380,  cat: 'hybrid' },
+  { id: 'gen1',       x: 720,  y: 380,  cat: 'hybrid' },
 ];
 
 const GRAPH_EDGES = [
-  { from: 'rt1',        to: 'rt2',        label: 'VLM 骨干升级' },
-  { from: 'rt2',        to: 'openvla',    label: '开源化 + Llama2' },
-  { from: 'openvla',    to: 'spatialvla', label: '空间增强' },
+  // Autoregressive chain
+  { from: 'rt1',        to: 'rt2',        label: 'VLM 骨干' },
+  { from: 'rt2',        to: 'rtx',        label: '跨形态' },
+  { from: 'rtx',        to: 'openvla',    label: '开源化' },
+  { from: 'openvla',    to: 'univla_od',  label: '潜在动作' },
+
+  // Diffusion chain
+  { from: 'act',        to: 'diffpolicy', label: '分块思想' },
   { from: 'diffpolicy', to: 'octo',       label: '通用策略' },
   { from: 'diffpolicy', to: 'rdt1b',      label: 'DiT 扩展' },
+  { from: 'diffpolicy', to: '3dda',       label: '3D 增强' },
+  { from: 'rdt1b',      to: 'helix',      label: '全身控制' },
+
+  // Video pretraining
+  { from: 'gr1',        to: 'gr2',        label: '规模扩展' },
+
+  // Flow matching chain
+  { from: 'pi0',        to: 'pi0fast',    label: 'DCT 压缩' },
+  { from: 'pi0',        to: 'pi05',       label: '开放世界' },
+  { from: 'pi0',        to: 'smolvla',    label: '轻量化' },
+  { from: 'pi05',       to: 'abotm0',     label: '流形学习' },
+
+  // Dual-system
   { from: 'diffpolicy', to: 'grootn1',    label: 'System 1' },
+  { from: 'grootn1',    to: 'gemini',     label: 'Gemini 升级' },
+
+  // Hybrid (cross-route)
   { from: 'openvla',    to: 'hybridvla',  label: '自回归部分' },
   { from: 'diffpolicy', to: 'hybridvla',  label: '扩散部分' },
-  { from: 'rdt1b',      to: 'grootn1',    label: '交替注入' },
-  { from: 'pi0',        to: 'hybridvla',  label: '范式融合' },
+  { from: 'hybridvla',  to: 'gen1',       label: '商业化' },
 ];
 
 const CAT_COLORS = {
   autoregressive: '#5b63d3',
   diffusion: '#22a06b',
   flow: '#e8820c',
+  video: '#a855f7',
+  dual: '#ef4444',
   hybrid: '#0891b2'
 };
 const CAT_LABELS = {
   autoregressive: '自回归路线',
   diffusion: '扩散策略路线',
   flow: '流匹配路线',
+  video: '视频预训练路线',
+  dual: '双系统架构',
   hybrid: '混合范式'
 };
+
+// ================ HELPER: find algo/timeline entry by id ================
+function findModel(id) {
+  return ALGOS.find(a => a.id === id) || TIMELINE_EXTRAS.find(e => e.id === id);
+}
 
 // ================ GRAPH RENDERING ================
 function renderGraph() {
@@ -51,7 +100,7 @@ function renderGraph() {
   const H = container.clientHeight;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
 
-  const maxX = Math.max(...GRAPH_NODES.map(n => n.x)) + 100;
+  const maxX = Math.max(...GRAPH_NODES.map(n => n.x)) + 80;
   const maxY = Math.max(...GRAPH_NODES.map(n => n.y)) + 60;
   const scaleX = (W - 80) / maxX;
   const scaleY = (H - 60) / maxY;
@@ -59,7 +108,7 @@ function renderGraph() {
     ...n,
     sx: n.x * scaleX + 40,
     sy: n.y * scaleY + 30,
-    algo: ALGOS.find(a => a.id === n.id)
+    model: findModel(n.id)
   }));
 
   let html = `<defs>
@@ -92,11 +141,14 @@ function renderGraph() {
   nodes.forEach(n => {
     const color = CAT_COLORS[n.cat];
     const r = 24;
-    html += `<g class="graph-node" onclick="showAlgo('${n.id}')" transform="translate(${n.sx},${n.sy})">
-      <circle r="${r}" fill="white" stroke="${color}" filter="url(#shadow)"/>
-      <circle r="${r - 4}" fill="${color}" opacity="0.1"/>
-      <text text-anchor="middle" dy="-2" font-size="12">${n.algo ? n.algo.name : n.id}</text>
-      <text class="node-sub" text-anchor="middle" dy="12">${n.algo ? n.algo.year : ''}</text>
+    const isCore = !!ALGOS.find(a => a.id === n.id);
+    const clickAction = isCore ? `showAlgo('${n.id}')` : '';
+    const cursor = isCore ? 'pointer' : 'default';
+    html += `<g class="graph-node" ${isCore ? `onclick="${clickAction}"` : ''} style="cursor:${cursor}" transform="translate(${n.sx},${n.sy})">
+      <circle r="${r}" fill="white" stroke="${color}" filter="url(#shadow)" stroke-width="${isCore ? 2.5 : 1.5}"/>
+      <circle r="${r - 4}" fill="${color}" opacity="${isCore ? 0.15 : 0.07}"/>
+      <text text-anchor="middle" dy="-2" font-size="${isCore ? 11 : 10}" font-weight="${isCore ? 700 : 500}">${n.model ? n.model.name : n.id}</text>
+      <text class="node-sub" text-anchor="middle" dy="12">${n.model ? n.model.year : ''}</text>
     </g>`;
   });
 
@@ -106,9 +158,15 @@ function renderGraph() {
 // ================ TIMELINE RENDERING ================
 function renderTimeline() {
   const container = document.getElementById('timeline-container');
-  const sorted = [...ALGOS].sort((a, b) => a.year.localeCompare(b.year));
-  const milestones = ['rt1', 'rt2', 'diffpolicy', 'openvla', 'pi0', 'grootn1', 'hybridvla'];
-  container.innerHTML = sorted.map(a => {
+  // Combine core algos and timeline extras, sort by year
+  const allModels = [
+    ...ALGOS.map(a => ({ ...a, isCore: true })),
+    ...TIMELINE_EXTRAS.map(e => ({ ...e, isCore: false }))
+  ].sort((a, b) => a.year.localeCompare(b.year));
+
+  const milestones = ['rt1', 'rt2', 'diffpolicy', 'openvla', 'pi0', 'grootn1', 'hybridvla', 'gen1'];
+
+  container.innerHTML = allModels.map(a => {
     const isMilestone = milestones.includes(a.id);
     const paperLink = a.paperUrl
       ? `<a class="tl-paper-link" href="${a.paperUrl}" target="_blank" rel="noopener">📄 论文</a>`
@@ -116,16 +174,20 @@ function renderTimeline() {
     const orgBadge = a.org
       ? `<span class="tl-org-badge">${a.org}</span>`
       : '';
-    const parentText = a.parent !== '—'
+    const parentText = a.parent && a.parent !== '—'
       ? `<span class="tl-inherit">← 改进自 ${a.parent}</span>`
       : `<span class="tl-inherit">🏛️ 奠基模型</span>`;
-    const routeBadge = `<span class="tl-route-badge route-${a.graphCategory}">${a.route}</span>`;
+    const gc = a.graphCategory || 'autoregressive';
+    const routeBadge = `<span class="tl-route-badge route-${gc}">${a.route}</span>`;
+    const coreTag = a.isCore ? '' : '<span class="tl-extra-badge">📋</span>';
+    const clickAttr = a.isCore ? `onclick="showAlgo('${a.id}')"` : '';
+    const summaryText = a.summary || a.motivation || '';
     return `<div class="tl-item">
       <div class="tl-dot ${isMilestone ? 'milestone' : ''}"></div>
       <div class="tl-date">${a.year} ${orgBadge}</div>
-      <div class="tl-card" onclick="showAlgo('${a.id}')">
-        <h3>${a.name} — ${a.fullName.split('(')[0].split('（')[0].trim()} ${routeBadge}</h3>
-        <p class="tl-summary">${a.summary}</p>
+      <div class="tl-card" ${clickAttr}>
+        <h3>${coreTag}${a.name} ${a.fullName ? '— ' + a.fullName.split('(')[0].split('（')[0].trim() : ''} ${routeBadge}</h3>
+        <p class="tl-summary">${summaryText}</p>
         ${parentText}
         ${paperLink}
       </div>
@@ -211,11 +273,6 @@ function renderPairSelectors() {
   });
 }
 
-// ================ ROUTE COMPARISON RENDERING ================
-function renderRouteCompare() {
-  // rendered statically in HTML
-}
-
 // ================ INTERACTIONS ================
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -285,7 +342,6 @@ function doPairCompare() {
   const idB = document.getElementById('pair-b').value;
   if (idA === idB) { alert('请选择两个不同的模型'); return; }
 
-  // Check for predefined comparison
   const key1 = idA + '-' + idB;
   const key2 = idB + '-' + idA;
   const predefined = PAIR_COMPARISONS[key1] || PAIR_COMPARISONS[key2];
@@ -322,7 +378,6 @@ function doPairCompare() {
       </div>
     `;
   } else {
-    // Auto-generate comparison from compareWith data
     const cwa = a.compareWith, cwb = b.compareWith;
     const dims = [
       ['参数规模', 'params'],

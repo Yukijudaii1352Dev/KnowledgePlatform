@@ -15,6 +15,40 @@
 .page-hero-desc { color: var(--text-secondary); font-size: 1rem; max-width: 65ch; margin-bottom: 18px; }
 .meta-row { display: flex; flex-wrap: wrap; gap: 10px; }
 
+/* ============ FIELD OVERVIEW ============ */
+.field-overview {
+  margin: 32px 0 8px;
+  padding: 28px 32px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.field-overview-title {
+  font-size: 1.2rem; font-weight: 800; color: var(--text);
+  margin-bottom: 20px; display: flex; align-items: center; gap: 6px;
+}
+.field-overview-section { margin-bottom: 22px; }
+.field-overview-section:last-child { margin-bottom: 0; }
+.field-overview-section h3 {
+  font-size: 1.02rem; font-weight: 700; color: var(--accent);
+  margin-bottom: 10px; padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.field-overview-section p {
+  font-size: 0.92rem; color: var(--text-secondary);
+  line-height: 1.85; margin-bottom: 10px; text-align: justify;
+}
+.field-overview-section ul {
+  padding-left: 20px; margin-bottom: 10px;
+}
+.field-overview-section li {
+  font-size: 0.92rem; color: var(--text-secondary);
+  line-height: 1.85; margin-bottom: 8px;
+}
+.field-overview-section li strong { color: var(--text); }
+.field-overview-section p strong { color: var(--text); }
+
 /* Tab Navigation */
 .tab-nav {
   position: sticky; top: 56px; z-index: 90;
@@ -37,7 +71,7 @@
 
 /* ============ KNOWLEDGE GRAPH ============ */
 #graph-container {
-  width: 100%; height: 520px;
+  width: 100%; height: 600px;
   background: var(--bg-card); border: 1px solid var(--border);
   border-radius: var(--radius-lg); overflow: hidden;
   box-shadow: var(--shadow-sm); position: relative;
@@ -74,6 +108,9 @@
 .tl-route-badge.route-diffusion { background: rgba(34,160,107,0.1); color: #22a06b; }
 .tl-route-badge.route-flow { background: rgba(232,130,12,0.1); color: #e8820c; }
 .tl-route-badge.route-hybrid { background: rgba(8,145,178,0.1); color: #0891b2; }
+.tl-route-badge.route-video { background: rgba(168,85,247,0.1); color: #a855f7; }
+.tl-route-badge.route-dual { background: rgba(239,68,68,0.1); color: #ef4444; }
+.tl-extra-badge { font-size: 0.72rem; margin-right: 4px; opacity: 0.6; }
 
 /* ============ ALGORITHM DETAIL TAB ============ */
 .algo-list { display: flex; flex-direction: column; gap: 24px; }
@@ -101,6 +138,11 @@
 .algo-body .formula-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px 20px; margin: 14px 0; overflow-x: auto; }
 .algo-body .key-point { background: var(--accent-softer); border-left: 3px solid var(--accent); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; padding: 14px 18px; margin: 14px 0; font-size: 0.92rem; color: var(--text); }
 .algo-body .key-point strong { color: var(--accent); }
+
+/* Architecture images */
+.algo-arch-img { margin: 0 0 20px; text-align: center; }
+.algo-arch-img img { max-width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+.algo-arch-img .img-caption { font-size: 0.82rem; color: var(--text-dim); margin-top: 8px; line-height: 1.4; }
 
 /* Quiz */
 .quiz-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-top: 20px; }
@@ -184,15 +226,44 @@
 
 <div class="shell-narrow">
   <div class="page-hero">
-    <h1>🤖 视觉-语言-动作（VLA）模型知识文档 <span style="font-size:0.55em;color:var(--text-dim);font-weight:400">2026.04 版</span></h1>
-    <p class="page-hero-desc">
-      系统梳理 VLA 模型的三大技术路线——自回归 Transformer、扩散策略、流匹配——从 RT-1 到 π0.5，
-      涵盖 11 个核心模型的架构设计、数学原理与演化关系。
-    </p>
-    <div class="meta-row">
-      <span class="pill"><strong>11</strong> 个模型</span>
-      <span class="pill">📅 2026 年 4 月</span>
-      <span class="pill">🏷️ VLA · 具身智能 · 机器人学习</span>
+    <h1>视觉-语言-动作模型 <span style="font-size:0.55em;color:var(--text-dim);font-weight:400">(Visual-Language-Action, VLA)</span></h1>
+  </div>
+</div>
+
+<!-- ==================== 领域综述 ==================== -->
+<div class="shell-narrow">
+  <div class="field-overview">
+    <h2 class="field-overview-title">📌 领域综述</h2>
+
+    <div class="field-overview-section">
+      <h3>一、定义与核心价值</h3>
+      <p>Vision-Language-Action（VLA）模型是具身智能（Embodied AI）领域的核心技术范式，其本质是将视觉感知、语言指令理解与底层动作控制统一于单一多模态大模型架构中，实现从"互联网知识"到"物理行为"的端到端映射。与传统模块化机器人系统（感知→规划→控制的串联 pipeline）不同，VLA 通过联合训练消除模块间的信息瓶颈，使机器人能直接从原始像素和自然语言指令生成低级控制信号。其核心目标可归纳为三点：<strong>语义泛化</strong>——继承 VLM 的常识推理能力，理解开放词汇指令并泛化至未见场景；<strong>物理精度</strong>——生成平滑、连续且物理可行的动作轨迹，满足 10-200Hz 实时控制需求；<strong>跨形态迁移</strong>——通过统一动作表示空间适配多种机器人形态。</p>
+    </div>
+
+    <div class="field-overview-section">
+      <h3>二、技术演化历程（2022.12 — 2026.04）</h3>
+      <ul>
+        <li><strong>奠基期（2022.12-2023.12）</strong>：RT-1 首次在 130K 真实轨迹上验证 Transformer 有效性，证明数据规模定律在机器人领域成立；Diffusion Policy 开辟扩散策略路线，12 任务平均超越 SOTA 46.9%（引用 2700+）；ACT 以 CVAE + 动作分块实现仅 50 个演示达 80-90% 成功率；RT-2 正式确立 VLA 范式，将 55B VLM 与机器人动作统一为文本 Token，涌现出名人识别等互联网常识能力。</li>
+        <li><strong>开源爆发期（2024）</strong>：OpenVLA 以 7B 参数超越 55B RT-2-X 达 16.5%，成为开源标杆（引用 680+）；Octo 提供 93M 参数轻量通用策略基础模型；RDT-1B 首次探索十亿级 DiT 在双臂操作中的 Scaling Law；π0 将流匹配引入 VLA，仅需 1-10 步 Euler 积分实现 50Hz 高频控制。OXE 数据集（1.1M 轨迹）成为行业标准。</li>
+        <li><strong>产业落地期（2025）</strong>：Helix 首次实现人形机器人全身端到端控制（200Hz）；GR00T N1 以双系统架构在 Fourier GR-1 上完成部署验证；SmolVLA 以 450M 参数支持 CPU 部署，证明小模型可行性；HybridVLA 通过 BOD/EOD 标记在单一 Llama 2 内实现自回归与扩散的序列级融合。</li>
+        <li><strong>前沿探索期（2026.01-）</strong>：GEN-1 实现 99% 任务成功率，仅需 1 小时数据微调新任务；ABot-M0 通过动作流形学习在 6M 轨迹上预训练，展现跨形态持久记忆能力，物理 AGI 的门槛初现。</li>
+      </ul>
+    </div>
+
+    <div class="field-overview-section">
+      <h3>三、五大技术路线</h3>
+      <ul>
+        <li><strong>自回归路线</strong>（RT-1→RT-2→OpenVLA→UniVLA）：将动作离散化为 256-bin Token 后交由 LLM 自回归生成，最大优势是继承 LLM 强大的语义理解和常识推理。局限在于离散化精度损失和多模态分布建模较弱。</li>
+        <li><strong>扩散策略路线</strong>（Diffusion Policy→Octo→RDT-1B→3D Diffuser Actor）：将动作生成建模为条件去噪过程，天然支持多峰分布（如左/右抓取），生成平滑连续轨迹。核心挑战是多步去噪的推理延迟（100-500ms）。</li>
+        <li><strong>流匹配路线</strong>（π0→π0-FAST→SmolVLA→ABot-M0）：学习从噪声到动作的确定性向量场（ODE），仅需 1-10 步 Euler 积分，延迟低至 20ms。π0 是里程碑，后续衍生出频域压缩（π0-FAST）、开放世界泛化（π0.5）和 CPU 部署（SmolVLA）等方向。</li>
+        <li><strong>视频预训练路线</strong>（GR-1→GR-2）：通过 GPT 式视频生成预训练学习物理世界时空动态，再迁移至机器人控制。GR-2 在 38M 视频上预训练，100+ 任务达 97.7% 成功率。</li>
+        <li><strong>双系统架构</strong>（Helix→GR00T N1→Gemini Robotics）：借鉴认知科学 System 1/2 理论，System 2（VLM）负责语义推理（1-10Hz），System 1（DiT/流匹配）负责实时控制（200Hz+），通过异步通信解耦，面向人形机器人全身控制。</li>
+      </ul>
+    </div>
+
+    <div class="field-overview-section">
+      <h3>四、趋势与挑战</h3>
+      <p>2025 年以来最显著的趋势是<strong>技术路线的融合</strong>——HybridVLA 实现序列级融合，GR00T N1 实现模块级融合，GEN-1 将融合推向极致。当前仍面临四大核心挑战：<strong>数据瓶颈</strong>（真实轨迹采集昂贵，sim-to-real 迁移待突破）、<strong>零样本泛化有限</strong>（未见场景适应能力不足）、<strong>安全可靠性</strong>（端到端黑箱难以故障诊断）、<strong>边缘部署效率</strong>（7B-55B 模型实时推理仍是挑战）。未来有望沿世界模型集成、多体协作和持续自主学习三个方向发展。</p>
     </div>
   </div>
 </div>
@@ -213,21 +284,19 @@
 
 <!-- ==================== TAB 0: TIMELINE ==================== -->
 <div class="tab-panel active" id="tab-timeline">
-  <h2 class="section-title mb-4">模型演化时间线</h2>
-  <p class="section-desc">按提出时间排列，标注机构、技术路线和论文链接。点击卡片跳转到模型详解。</p>
   <div class="timeline" id="timeline-container"></div>
 </div>
 
 <!-- ==================== TAB 1: KNOWLEDGE GRAPH ==================== -->
 <div class="tab-panel" id="tab-graph">
-  <h2 class="section-title mb-4">模型演化知识图谱</h2>
-  <p class="section-desc">网络结构展示 11 个 VLA 模型的三条技术路线和融合趋势。点击节点跳转至模型详解。</p>
   <div id="graph-container">
     <svg id="graph-svg"></svg>
     <div class="graph-legend">
-      <div class="graph-legend-item"><div class="graph-legend-dot" style="background:#5b63d3"></div>自回归路线</div>
-      <div class="graph-legend-item"><div class="graph-legend-dot" style="background:#22a06b"></div>扩散策略路线</div>
-      <div class="graph-legend-item"><div class="graph-legend-dot" style="background:#e8820c"></div>流匹配路线</div>
+      <div class="graph-legend-item"><div class="graph-legend-dot" style="background:#5b63d3"></div>自回归</div>
+      <div class="graph-legend-item"><div class="graph-legend-dot" style="background:#22a06b"></div>扩散策略</div>
+      <div class="graph-legend-item"><div class="graph-legend-dot" style="background:#e8820c"></div>流匹配</div>
+      <div class="graph-legend-item"><div class="graph-legend-dot" style="background:#a855f7"></div>视频预训练</div>
+      <div class="graph-legend-item"><div class="graph-legend-dot" style="background:#ef4444"></div>双系统</div>
       <div class="graph-legend-item"><div class="graph-legend-dot" style="background:#0891b2"></div>混合范式</div>
     </div>
   </div>
@@ -235,15 +304,13 @@
 
 <!-- ==================== TAB 2: MODEL DETAILS ==================== -->
 <div class="tab-panel" id="tab-algorithms">
-  <h2 class="section-title mb-4">模型详解</h2>
-  <p class="section-desc">点击展开查看每个模型。可切换「核心要点」与「深入细节」模式。切换到「深入细节」后可查看完整架构和练习题。</p>
   <div class="algo-list" id="algo-list"></div>
 </div>
 
 <!-- ==================== TAB 3: COMPARISON ==================== -->
 <div class="tab-panel" id="tab-compare">
   <h2 class="section-title mb-4">模型对比总览</h2>
-  <p class="section-desc">横向比较所有模型的核心维度。</p>
+  <p class="section-desc">下表从技术路线、参数规模、动作表示、控制频率、开源状态和核心机制六个维度横向对比全部 12 个核心 VLA 模型。随后的"五大技术路线对比"以⭐评分直观展示自回归、扩散、流匹配、视频预训练、双系统架构在语义理解、动作精度、推理效率等维度的优劣。最下方提供 6 组精心设计的预设两两对比和任意组合自动生成。</p>
   <div class="compare-overview">
     <table class="compare-table">
       <thead>
@@ -262,36 +329,38 @@
   </div>
 
   <!-- Route Comparison -->
-  <h3 style="margin-top:32px;font-size:1.15rem;font-weight:700">🛤️ 三大技术路线对比</h3>
-  <p style="font-size:0.9rem;color:var(--text-secondary);margin-bottom:16px">自回归、扩散、流匹配三条路线的优劣势对比。</p>
+  <h3 style="margin-top:32px;font-size:1.15rem;font-weight:700">🛤️ 五大技术路线对比</h3>
+  <p style="font-size:0.9rem;color:var(--text-secondary);margin-bottom:16px">自回归、扩散、流匹配、视频预训练、双系统架构五条路线的优劣势对比。</p>
   <div class="compare-overview">
     <table class="route-compare-table">
       <thead>
         <tr>
           <th>维度</th>
-          <th>自回归 Transformer</th>
+          <th>自回归</th>
           <th>扩散策略</th>
           <th>流匹配</th>
+          <th>视频预训练</th>
+          <th>双系统架构</th>
         </tr>
       </thead>
       <tbody>
-        <tr><td><strong>代表模型</strong></td><td>RT-2, OpenVLA</td><td>Diffusion Policy, Octo, RDT-1B</td><td>π0</td></tr>
-        <tr><td><strong>动作表示</strong></td><td>离散 Token (256-bin)</td><td>连续向量</td><td>连续向量</td></tr>
-        <tr><td><strong>推理步数</strong></td><td>1 步</td><td>10-50 步</td><td>1-10 步</td></tr>
-        <tr><td><strong>典型延迟</strong></td><td>10-50ms</td><td>100-500ms</td><td>20-100ms</td></tr>
-        <tr><td><strong>语义理解</strong></td><td><span class="stars">⭐⭐⭐⭐⭐</span></td><td><span class="stars">⭐⭐⭐</span></td><td><span class="stars">⭐⭐⭐⭐</span></td></tr>
-        <tr><td><strong>动作平滑性</strong></td><td><span class="stars">⭐⭐⭐</span></td><td><span class="stars">⭐⭐⭐⭐⭐</span></td><td><span class="stars">⭐⭐⭐⭐⭐</span></td></tr>
-        <tr><td><strong>多模态分布</strong></td><td><span class="stars">⭐⭐</span></td><td><span class="stars">⭐⭐⭐⭐⭐</span></td><td><span class="stars">⭐⭐⭐⭐</span></td></tr>
-        <tr><td><strong>高频控制</strong></td><td><span class="stars">⭐⭐⭐</span></td><td><span class="stars">⭐⭐</span></td><td><span class="stars">⭐⭐⭐⭐⭐</span></td></tr>
-        <tr><td><strong>生态成熟度</strong></td><td><span class="stars">⭐⭐⭐⭐⭐</span></td><td><span class="stars">⭐⭐⭐⭐</span></td><td><span class="stars">⭐⭐⭐</span></td></tr>
-        <tr><td><strong>最佳场景</strong></td><td>语义复杂任务</td><td>多模态操作</td><td>高频精细控制</td></tr>
+        <tr><td><strong>代表模型</strong></td><td>RT-2, OpenVLA</td><td>Diffusion Policy, RDT-1B</td><td>π0, SmolVLA</td><td>GR-1, GR-2</td><td>GR00T N1, Helix</td></tr>
+        <tr><td><strong>动作表示</strong></td><td>离散 Token (256-bin)</td><td>连续向量</td><td>连续向量场</td><td>隐式（帧预测）</td><td>混合</td></tr>
+        <tr><td><strong>推理步数</strong></td><td>1 步</td><td>10-50 步</td><td>1-10 步</td><td>多步</td><td>分层异步</td></tr>
+        <tr><td><strong>典型延迟</strong></td><td>10-50ms</td><td>100-500ms</td><td>20-100ms</td><td>50-200ms</td><td>S2慢+S1快</td></tr>
+        <tr><td><strong>语义理解</strong></td><td><span class="stars">⭐⭐⭐⭐⭐</span></td><td><span class="stars">⭐⭐⭐</span></td><td><span class="stars">⭐⭐⭐⭐</span></td><td><span class="stars">⭐⭐⭐⭐</span></td><td><span class="stars">⭐⭐⭐⭐⭐</span></td></tr>
+        <tr><td><strong>动作平滑性</strong></td><td><span class="stars">⭐⭐⭐</span></td><td><span class="stars">⭐⭐⭐⭐⭐</span></td><td><span class="stars">⭐⭐⭐⭐⭐</span></td><td><span class="stars">⭐⭐⭐</span></td><td><span class="stars">⭐⭐⭐⭐</span></td></tr>
+        <tr><td><strong>多模态分布</strong></td><td><span class="stars">⭐⭐</span></td><td><span class="stars">⭐⭐⭐⭐⭐</span></td><td><span class="stars">⭐⭐⭐⭐</span></td><td><span class="stars">⭐⭐⭐</span></td><td><span class="stars">⭐⭐⭐⭐</span></td></tr>
+        <tr><td><strong>高频控制</strong></td><td><span class="stars">⭐⭐⭐</span></td><td><span class="stars">⭐⭐</span></td><td><span class="stars">⭐⭐⭐⭐⭐</span></td><td><span class="stars">⭐⭐</span></td><td><span class="stars">⭐⭐⭐⭐⭐</span></td></tr>
+        <tr><td><strong>生态成熟度</strong></td><td><span class="stars">⭐⭐⭐⭐⭐</span></td><td><span class="stars">⭐⭐⭐⭐</span></td><td><span class="stars">⭐⭐⭐</span></td><td><span class="stars">⭐⭐</span></td><td><span class="stars">⭐⭐</span></td></tr>
+        <tr><td><strong>最佳场景</strong></td><td>语义复杂任务</td><td>多模态精细操作</td><td>高频灵巧控制</td><td>长程任务规划</td><td>人形全身控制</td></tr>
       </tbody>
     </table>
   </div>
 
   <div class="pair-section">
     <h3>🔍 两两对比</h3>
-    <p style="font-size:0.9rem;color:var(--text-secondary);margin-bottom:16px">选择两个模型进行更细节的对比分析（含 6 组预设对比）。</p>
+    <p style="font-size:0.9rem;color:var(--text-secondary);margin-bottom:16px">选择两个模型进行更细节的对比分析。</p>
     <div class="pair-selectors">
       <select class="pair-select" id="pair-a"></select>
       <span class="pair-vs">VS</span>

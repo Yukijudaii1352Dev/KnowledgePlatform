@@ -1,130 +1,143 @@
 // ================ VLA ALGORITHM DATA ================
+// Updated: 2026-04-20 based on VLA_report_0420.md
+// 12 core algorithms + 16 timeline-only entries = 28 total models
 
 const ALGOS = [
   {
     id: 'rt1', num: 1, name: 'RT-1', fullName: 'Robotics Transformer 1',
-    year: '2022.12', org: 'Google DeepMind', parent: '—',
+    year: '2022.12', org: 'Google', parent: '—',
     paperUrl: 'https://arxiv.org/abs/2212.06817',
     graphCategory: 'autoregressive',
     route: '自回归',
-    motivation: '首次验证 Transformer 序列建模在机器人控制中的有效性',
-    summary: 'RT-1 是 VLA 范式的奠基性工作，用 35M 参数的 Transformer 架构将历史图像和语言指令映射为离散动作 Token，在 130k+ 真实机器人演示上验证了"感知-决策"端到端学习的可行性。',
+    motivation: '首次验证大规模 Transformer 架构在真实机器人控制中的有效性，探索数据规模与任务泛化的关系',
+    summary: 'RT-1 是 VLA 范式的奠基性工作，在 130K+ 真实机器人轨迹上训练 ~50M 参数的 Transformer，通过 FiLM 层融合语言指令与视觉特征，TokenLearner 压缩视觉 Token，实现 97% seen 任务成功率和 76% unseen 任务泛化。',
     keyPoints: [
-      '35M 参数，EfficientNet-B3 编码视觉，FiLM 层融合语言',
-      'TokenLearner 将视觉特征压缩至 8 个 Token',
-      '输出 256-bin 离散动作，覆盖 7 维连续动作空间',
-      '控制频率约 3Hz，在 130k+ 真实演示上训练',
-      '首次证明 Transformer 可有效处理机器人控制任务'
+      '~50M 参数，EfficientNet-B3 编码视觉，FiLM 层融合语言指令',
+      'TokenLearner 将每帧 9×9×512 特征图压缩至 8 个 Token（序列长度降低 10 倍）',
+      '11 维动作空间离散化为 256 bins，自回归生成动作 Token',
+      '控制频率约 3-5Hz，在 130K+ 真实演示上训练，700+ 任务',
+      '首次证明数据规模定律在机器人领域成立'
     ],
-    detail: `<h4>架构设计</h4>
+    detail: `<div class="algo-arch-img"><img src="images/rt1_architecture.png" alt="RT-1 Architecture" loading="lazy"><p class="img-caption">▲ RT-1 架构概览：EfficientNet-B3 视觉编码 → FiLM 语言融合 → TokenLearner 压缩 → Transformer 解码</p></div>
+<h4>架构设计</h4>
 <p>RT-1 采用三阶段架构：</p>
 <ol>
 <li><strong>视觉编码</strong>：EfficientNet-B3 处理 6 帧历史图像（300×300）</li>
 <li><strong>语言融合</strong>：Universal Sentence Encoder 编码指令，通过 FiLM 层调制视觉特征</li>
-<li><strong>动作生成</strong>：TokenLearner 压缩至 8 个 Token，Transformer 解码输出离散动作</li>
+<li><strong>动作生成</strong>：TokenLearner 压缩至 8 个 Token/帧，共 48 Token，8 层 Transformer 解码</li>
 </ol>
 
-<h4>动作离散化公式</h4>
-<p>对于每个动作维度 \\(a_i \\in [a_{\\min}, a_{\\max}]\\)：</p>
+<h4>FiLM 调制公式</h4>
 <div class="formula-box">
-$$\\text{token}_i = \\text{digitize}\\left( \\frac{a_i - a_{\\min}}{a_{\\max} - a_{\\min}},\\; \\text{bins}=256 \\right)$$
+$$\\text{FiLM}(F_v, e_L) = \\gamma(e_L) \\odot F_v + \\beta(e_L)$$
+</div>
+<p>其中 \\(F_v\\) 为视觉特征，\\(e_L\\) 为语言嵌入，\\(\\gamma, \\beta\\) 为学习的仿射参数。</p>
+
+<h4>自回归动作生成</h4>
+<div class="formula-box">
+$$P(A|O,L) = \\prod_{t=1}^{T} P(a_t | a_{\\lt t}, O, L)$$
 </div>
 
-<h4>训练目标</h4>
-<p>标准交叉熵损失：</p>
+<h4>动作离散化（256 bins per dimension）</h4>
 <div class="formula-box">
-$$\\mathcal{L}_{CE} = -\\sum_{i=1}^{T} \\log P(\\text{token}_i \\mid \\text{token}_{\\lt i},\\, O_t,\\, l)$$
+$$\\text{bin}(a^{(d)}) = \\lfloor \\frac{a^{(d)} - a_{\\min}}{a_{\\max} - a_{\\min}} \\times 255 \\rfloor$$
 </div>
-<p>其中 \\(O_t\\) 为当前视觉观测序列，\\(l\\) 为语言指令。</p>
 
-<h4>训练流程</h4>
-<ol>
-<li>收集 130k+ 真实机器人演示数据</li>
-<li>从头训练 Transformer 架构</li>
-<li>推理时自回归解码动作 Token 序列，反离散化为连续动作</li>
-</ol>`,
+<h4>网络配置</h4>
+<table class="compare-table" style="max-width:500px">
+<thead><tr><th>组件</th><th>配置</th><th>参数量</th></tr></thead>
+<tbody>
+<tr><td>视觉编码器</td><td>EfficientNet-B3</td><td>12M</td></tr>
+<tr><td>TokenLearner</td><td>8 tokens/frame</td><td>0.5M</td></tr>
+<tr><td>Transformer</td><td>8层，dim=512</td><td>35M</td></tr>
+<tr><td>总计</td><td>-</td><td>~50M</td></tr>
+</tbody></table>
+
+<h4>训练策略</h4>
+<p>Adam 优化器，学习率 1e-4，Batch size 4096，训练步数 400K。130K+ 真实机器人轨迹。</p>`,
     advantage: '端到端序列建模',
     actionType: '256-bin 离散 Token',
-    controlHz: '3Hz',
-    openSource: '否',
+    controlHz: '3-5Hz',
+    openSource: '部分',
     extraMechanism: 'TokenLearner + FiLM',
     quiz: {
-      q: 'RT-1 中 TokenLearner 模块的作用是什么？',
+      q: 'RT-1 使用 TokenLearner 将每帧视觉特征压缩为 8 个 Token，这一设计相比直接使用 81 个 patch token（9×9）有什么优势？',
       options: [
-        'A. 将语言指令编码为 Token',
-        'B. 将视觉特征压缩至少量 Token 以降低计算开销',
-        'C. 将连续动作离散化为 Token',
-        'D. 对 Transformer 输出进行后处理'
+        'A. 降低模型参数量',
+        'B. 计算效率提升 ~100 倍（序列长度降低 10 倍，自注意力 O(n²)），且信息聚焦于任务相关区域',
+        'C. 支持更多相机视角输入',
+        'D. 提高动作离散化精度'
       ],
       answer: 1,
-      explain: 'TokenLearner 通过空间注意力将 EfficientNet 输出的视觉特征图压缩至 8 个 Token，大幅降低了后续 Transformer 的计算负担，同时保留了任务关键的视觉信息。'
+      explain: 'TokenLearner 将序列长度从 81×6=486 缩减至 8×6=48，Transformer 自注意力复杂度为 O(n²)，序列缩短约 10 倍意味着计算量降低约 100 倍。同时，TokenLearner 通过学习的注意力权重自适应选择任务相关区域，滤除无关背景。'
     },
     compareWith: {
-      params: '35M',
+      params: '~50M',
       action_repr: '256-bin 离散 Token',
       vision_encoder: 'EfficientNet-B3',
       language_model: 'Universal Sentence Encoder',
-      control_freq: '3Hz',
-      core_innovation: '首个 Transformer 机器人控制模型',
-      known_issues: '参数量小，泛化能力有限'
+      control_freq: '3-5Hz',
+      core_innovation: '首个大规模 Robotics Transformer，验证数据规模定律',
+      known_issues: '参数量小，语义泛化有限'
     }
   },
   {
-    id: 'rt2', num: 2, name: 'RT-2', fullName: 'Robotics Transformer 2 (确立 VLA 范式)',
+    id: 'rt2', num: 2, name: 'RT-2', fullName: 'Vision-Language-Action Models（确立 VLA 范式）',
     year: '2023.07', org: 'Google DeepMind', parent: 'RT-1',
     paperUrl: 'https://arxiv.org/abs/2307.15818',
     graphCategory: 'autoregressive',
     route: '自回归',
-    motivation: '将大规模 VLM 引入机器人控制，使机器人继承常识推理能力',
-    summary: 'RT-2 正式确立了 VLA 范式，用 55B 参数的 PaLI-X 作为骨干，将动作编码为文本 Token（如 "128 241 53"），使机器人继承互联网级别的视觉语言知识和常识推理能力。',
+    motivation: '将 Web 规模视觉语言模型的常识推理能力迁移至机器人控制，实现开放词汇的语义泛化',
+    summary: 'RT-2 正式确立 VLA 范式，基于 55B 参数的 PaLI-X 进行协同微调（50% Web + 50% 机器人数据），将动作编码为文本 Token（如 "128 241 53"），使机器人继承互联网级别的世界知识，涌现出名人识别、属性推理等能力。',
     keyPoints: [
-      '55B 参数，直接微调 PaLI-X 大模型',
-      '将 7 维连续动作编码为文本 Token 字符串',
-      '继承 VLM 的常识推理能力（如识别名人、理解空间关系）',
-      '正式确立 VLA（Vision-Language-Action）范式',
-      '闭源，推理延迟较高（1-3Hz）'
+      '55B 参数，PaLI-X / PaLM-E 骨干，首次提出 VLA 概念',
+      '将 7 维动作编码为文本 Token 字符串，与语言输出统一',
+      '协同微调（co-fine-tuning）：每 batch 混合 50% Web + 50% 机器人数据',
+      '符号涌现：自动获得名人识别、属性推理、空间关系理解等能力',
+      '未见物体泛化率 62%（RT-1 仅 32%），但闭源且推理延迟高（1-3Hz）'
     ],
-    detail: `<h4>核心创新：动作 Token 化</h4>
-<p>RT-2 的关键洞察是将机器人动作视为一种特殊的"语言"：</p>
+    detail: `<div class="algo-arch-img"><img src="images/rt2_overview.png" alt="RT-2 Overview" loading="lazy"><p class="img-caption">▲ RT-2 架构概览：VLM 骨干（PaLI-X / PaLM-E）+ 动作 Token 化统一输出</p></div>
+<h4>核心创新：动作 Token 化</h4>
+<p>RT-2 的关键洞察——将机器人动作视为特殊的"语言"：</p>
 <ul>
-<li>7 维连续动作空间 → 离散化为 256 个 bin</li>
-<li>每个 bin 对应 VLM 词表中的数字字符（"1" 至 "256"）</li>
-<li>动作序列以自然语言形式输出，如 "128 241 53 200 114 90 1"</li>
+<li>7 维连续动作 → 离散化为 256 个 bin → 映射为 VLM 词表中的数字</li>
+<li>动作序列以自然语言形式输出，如 <code>"128 241 53 200 114 90 1"</code></li>
 </ul>
 
-<h4>动作离散化</h4>
+<h4>联合训练目标</h4>
 <div class="formula-box">
-$$\\text{token}_i = \\text{digitize}\\left( \\frac{a_i - a_{\\min}}{a_{\\max} - a_{\\min}},\\; \\text{bins}=256 \\right)$$
+$$\\mathcal{L} = \\lambda_{web} \\mathcal{L}_{VLM}(D_{web}) + \\lambda_{robot} \\mathcal{L}_{VLA}(D_{robot})$$
 </div>
 
-<h4>训练目标</h4>
-<p>模型在原始语言数据和动作数据上混合训练，使用标准交叉熵损失：</p>
+<h4>动作预测损失</h4>
 <div class="formula-box">
-$$\\mathcal{L}_{CE} = -\\sum_{i=1}^{T} \\log P(\\text{token}_i \\mid \\text{token}_{\\lt i},\\, O_t,\\, l)$$
+$$\\mathcal{L}_{VLA} = -\\sum_{t=1}^{7} \\log P(a_t | a_{\\lt t}, I, L; \\theta)$$
 </div>
 
-<h4>语义泛化能力</h4>
-<p>由于继承了 PaLI-X 的知识，RT-2 能理解复杂指令：</p>
+<h4>语义涌现案例</h4>
 <ul>
 <li>"把果汁移到斯蒂芬·库里旁边" — 需要名人识别</li>
 <li>"拿起看起来已经灭绝的动物" — 需要常识推理</li>
 <li>"把红色物体放到与它颜色匹配的碗里" — 需要属性推理</li>
-</ul>`,
+</ul>
+
+<h4>训练策略</h4>
+<p>协同微调每 batch 50% Web + 50% 机器人数据，学习率 1e-5，训练 100K 步。两种变体：RT-2-PaLI-X (55B) 和 RT-2-PaLM-E (12B)。</p>`,
     advantage: '继承 VLM 常识推理',
     actionType: '256-bin 文本 Token',
     controlHz: '1-3Hz',
     openSource: '否',
-    extraMechanism: 'PaLI-X 骨干 + 动作 Token 化',
+    extraMechanism: 'PaLI-X 骨干 + 协同微调',
     quiz: {
-      q: 'RT-2 相比 RT-1 的核心突破是什么？',
+      q: 'RT-2 采用协同微调策略，在每个 batch 中混合 50% Web 数据和 50% 机器人数据。如果完全使用机器人数据微调，会导致什么问题？',
       options: [
-        'A. 使用更多训练数据',
-        'B. 将预训练 VLM（55B）直接作为骨干，使机器人继承常识推理能力',
-        'C. 提高了控制频率',
-        'D. 采用连续动作输出'
+        'A. 训练速度变慢',
+        'B. 灾难性遗忘——模型丧失预训练的 Web 规模知识（物体识别、常识推理等）',
+        'C. 模型参数量增加',
+        'D. 需要更多 GPU'
       ],
       answer: 1,
-      explain: 'RT-2 的核心突破是将 PaLI-X（55B）直接作为骨干网络微调，通过动作 Token 化将机器人控制整合到 VLM 的文本输出中。这使机器人继承了 VLM 在互联网数据上学到的世界知识和常识推理能力。'
+      explain: '完全使用机器人数据微调会导致灾难性遗忘（Catastrophic Forgetting），模型在适应动作生成的过程中逐渐丧失 VLM 预训练的知识。协同微调通过持续在 Web 数据上保持梯度更新，确保"不忘记"原有语义能力。'
     },
     compareWith: {
       params: '55B',
@@ -132,105 +145,41 @@ $$\\mathcal{L}_{CE} = -\\sum_{i=1}^{T} \\log P(\\text{token}_i \\mid \\text{toke
       vision_encoder: 'PaLI-X 内置 ViT',
       language_model: 'PaLM-E',
       control_freq: '1-3Hz',
-      core_innovation: '确立 VLA 范式，VLM 骨干 + 动作 Token',
+      core_innovation: '确立 VLA 范式，Web 知识迁移至机器人控制',
       known_issues: '闭源，推理延迟高，离散化损失精度'
     }
   },
   {
-    id: 'act', num: 3, name: 'ACT', fullName: 'Action Chunking with Transformers',
-    year: '2023.03', org: 'Stanford', parent: '—',
-    paperUrl: 'https://tonyzhaozh.github.io/aloha',
-    graphCategory: 'diffusion',
-    route: 'CVAE',
-    motivation: '通过动作分块解决行为克隆中的累积误差问题',
-    summary: 'ACT 是模仿学习领域的关键突破，通过一次预测未来 k 步动作（动作分块）而非逐步预测，配合 CVAE 架构和时序集成机制，有效解决累积误差，在 ALOHA 双臂系统上实现 50Hz 高精度操作。',
-    keyPoints: [
-      '动作分块：一次预测未来 k 步动作（通常 k=100）',
-      'CVAE 架构：编码器学习动作"意图"隐变量 \\(z\\)，解码器据此生成动作',
-      '时序集成：对重叠预测进行指数加权平均，消除执行抖动',
-      '控制频率可达 50Hz，适合精细操作任务',
-      '典型应用：ALOHA 双臂协作、灵巧物体操作'
-    ],
-    detail: `<h4>CVAE 架构设计</h4>
-<p>ACT 采用条件变分自编码器（Conditional VAE）处理动作的多模态性：</p>
-<ol>
-<li><strong>编码器</strong> \\(q(z|s, a)\\)：训练时接收当前状态 \\(s\\) 和目标动作序列 \\(a\\)，输出隐变量 \\(z\\) 的后验分布</li>
-<li><strong>解码器</strong> \\(p(a|s, z)\\)：基于状态 \\(s\\) 和采样的隐变量 \\(z\\) 生成动作块</li>
-<li><strong>视觉编码</strong>：ResNet-18 提取图像特征</li>
-<li><strong>Transformer</strong>：6 层解码器生成 \\(k\\) 步动作序列</li>
-</ol>
-
-<h4>损失函数</h4>
-<div class="formula-box">
-$$\\mathcal{L}_{ACT} = \\|a - \\hat{a}\\|_2 + \\beta \\cdot D_{KL}\\bigl(q(z|s, a) \\,\\|\\, p(z)\\bigr)$$
-</div>
-<p>其中第一项为动作重建 L2 损失，第二项为 KL 散度正则化，\\(p(z) = \\mathcal{N}(0, I)\\)，\\(\\beta \\in [0.01, 0.1]\\)。</p>
-
-<h4>时序集成机制</h4>
-<p>维护动作队列，对来自不同时间步的重叠预测加权平均：</p>
-<div class="formula-box">
-$$a_t^{\\text{final}} = \\frac{\\sum_{i} w_i \\cdot a_t^{(i)}}{\\sum_{i} w_i}, \\quad w_i = \\exp(-\\lambda \\cdot \\Delta t_i)$$
-</div>
-<p>其中 \\(\\Delta t_i\\) 为预测时刻与当前时刻的时间差，\\(\\lambda\\) 控制衰减速度。</p>
-
-<h4>训练与推理对比</h4>
-<ul>
-<li><strong>训练</strong>：编码器接收 \\((s, a)\\)，从后验采样 \\(z\\)，解码器重建 \\(a\\)</li>
-<li><strong>推理</strong>：不使用编码器，从先验 \\(\\mathcal{N}(0,I)\\) 采样 \\(z\\)，解码器生成 \\(a\\)</li>
-</ul>`,
-    advantage: 'CVAE 隐变量编码动作意图',
-    actionType: '连续分块（k=100 步）',
-    controlHz: '50Hz',
-    openSource: '是',
-    extraMechanism: '动作分块 + 时序集成',
-    quiz: {
-      q: 'ACT 为什么使用"动作分块"而非逐步预测？',
-      options: [
-        'A. 减少模型参数量',
-        'B. 一次预测 k 步减少累积误差，配合时序集成平滑执行抖动',
-        'C. 加快训练收敛速度',
-        'D. 降低 GPU 内存占用'
-      ],
-      answer: 1,
-      explain: '逐步预测时，每一步的小误差会累积导致轨迹偏离。动作分块一次性预测 k 步动作，减少了对单步精度的依赖，配合时序集成使多个重叠预测相互校正，进一步消除执行抖动。'
-    },
-    compareWith: {
-      params: '~80M',
-      action_repr: '连续分块（k=100）',
-      vision_encoder: 'ResNet-18',
-      language_model: '无（状态输入）',
-      control_freq: '50Hz',
-      core_innovation: '动作分块 + CVAE + 时序集成',
-      known_issues: '对训练数据质量要求高'
-    }
-  },
-  {
-    id: 'diffpolicy', num: 4, name: 'Diffusion Policy', fullName: '扩散策略 (Diffusion Policy)',
-    year: '2023.06', org: 'Columbia / Toyota / MIT', parent: '—',
+    id: 'diffpolicy', num: 3, name: 'Diffusion Policy', fullName: '扩散策略（开创扩散路线）',
+    year: '2023.03', org: 'Columbia / Toyota / MIT', parent: '—',
     paperUrl: 'https://arxiv.org/abs/2303.04137',
     graphCategory: 'diffusion',
     route: '扩散',
-    motivation: '将扩散模型引入机器人动作生成，解决多峰分布问题',
-    summary: 'Diffusion Policy 将扩散模型引入机器人动作生成，通过学习动作分布的梯度场来天然处理复杂的多峰分布，支持 U-Net 和 DiT 两种架构，成为后续 VLA 模型动作头的标准选择。',
+    motivation: '将扩散模型引入机器人动作生成，解决传统模仿学习难以处理的多峰动作分布问题',
+    summary: 'Diffusion Policy 开创性地将扩散模型引入机器人策略学习，通过条件去噪过程从高斯噪声中迭代恢复目标动作轨迹，天然支持多模态分布建模。在 12 个任务上平均超越 SOTA 46.9%，引用超 2700 次，成为后续 VLA 动作头的标准选择。',
     keyPoints: [
-      '核心思想：将动作生成建模为条件去噪过程',
-      '两种架构：U-Net（FiLM 条件注入）或 DiT（Cross-Attention）',
-      '天然处理多模态动作分布（如左/右抓取）',
-      '训练 100-1000 步，推理通过 DDIM 缩减至 10-50 步',
-      '生成平滑连续轨迹，延迟约 100-500ms'
+      '核心：将动作生成建模为条件去噪过程（DDPM）',
+      'Action Chunk：一次性预测未来 \\(T_a\\) 步动作（通常 16 步）',
+      'Receding Horizon：执行前 \\(T_p\\) 步后重新规划',
+      '两种架构：U-Net（FiLM 条件）或 DiT（Cross-Attention）',
+      '训练 100-1000 步，DDIM 加速推理至 10-50 步，延迟 100-500ms'
     ],
-    detail: `<h4>扩散过程数学原理</h4>
-<p><strong>前向加噪过程</strong>：</p>
+    detail: `<div class="algo-arch-img"><img src="images/diffusion_policy_overview.png" alt="Diffusion Policy Overview" loading="lazy"><p class="img-caption">▲ Diffusion Policy 概览：条件去噪过程从高斯噪声迭代恢复目标动作轨迹</p></div>
+<h4>前向扩散过程</h4>
 <div class="formula-box">
-$$A^k = \\sqrt{\\bar{\\alpha}_k}\\, A^0 + \\sqrt{1 - \\bar{\\alpha}_k}\\, \\epsilon, \\quad \\epsilon \\sim \\mathcal{N}(0, I)$$
+$$q(A^k | A^0) = \\mathcal{N}(A^k;\\; \\sqrt{\\bar{\\alpha}_k}\\, A^0,\\; (1-\\bar{\\alpha}_k)I)$$
 </div>
-<p>其中 \\(\\bar{\\alpha}_k = \\prod_{i=1}^{k} \\alpha_i\\) 是累积噪声调度参数。</p>
+<p>即 \\(A^k = \\sqrt{\\bar{\\alpha}_k}\\, A^0 + \\sqrt{1-\\bar{\\alpha}_k}\\, \\epsilon\\)，其中 \\(\\bar{\\alpha}_k = \\prod_{i=1}^{k} \\alpha_i\\) 为累积噪声调度。</p>
 
-<h4>训练目标（简化形式）</h4>
+<h4>训练目标（噪声预测）</h4>
 <div class="formula-box">
-$$\\mathcal{L}_{\\text{simple}} = \\mathbb{E}_{k, A^0, \\epsilon} \\left[ \\| \\epsilon - \\epsilon_\\theta(\\sqrt{\\bar{\\alpha}_k}\\, A^0 + \\sqrt{1 - \\bar{\\alpha}_k}\\, \\epsilon,\\, k,\\, O_t) \\|^2 \\right]$$
+$$\\mathcal{L}_{MSE} = \\mathbb{E}_{A^0, \\epsilon, k}\\left[\\|\\epsilon - \\epsilon_\\theta(A^k, s, k)\\|^2\\right]$$
 </div>
-<p>其中 \\(k \\sim \\text{Uniform}(1, K)\\)，\\(\\epsilon_\\theta\\) 为噪声预测网络，\\(O_t\\) 为条件观测。</p>
+
+<h4>DDPM 采样公式</h4>
+<div class="formula-box">
+$$A^{k-1} = \\frac{1}{\\sqrt{\\alpha_k}}\\left(A^k - \\frac{\\beta_k}{\\sqrt{1-\\bar{\\alpha}_k}}\\epsilon_\\theta(A^k, s, k)\\right) + \\sigma_k z$$
+</div>
 
 <h4>DDIM 加速采样</h4>
 <div class="formula-box">
@@ -238,53 +187,187 @@ $$A^{k-1} = \\sqrt{\\bar{\\alpha}_{k-1}} \\left( \\frac{A^k - \\sqrt{1-\\bar{\\a
 </div>
 <p>可将 1000 步训练缩减至 10-50 步推理。</p>
 
-<h4>两种架构对比</h4>
-<ul>
-<li><strong>U-Net</strong>：通过 FiLM 层调制归一化参数，空间结构保持好，适合图像引导</li>
-<li><strong>DiT</strong>：通过 Cross-Attention 融合条件，长程依赖建模强，适合语言引导</li>
-</ul>`,
-    advantage: '学习动作分布梯度场',
+<h4>关键超参数</h4>
+<p>扩散步数 \\(K=100\\)（训练），\\(K=10\\)（DDIM 推理）；动作块长度 \\(T_a=16\\)，执行长度 \\(T_p=8\\)。</p>`,
+    advantage: '天然建模多模态动作分布',
     actionType: '连续扩散生成',
-    controlHz: '10-20Hz',
+    controlHz: '10-30Hz',
     openSource: '是',
     extraMechanism: 'U-Net/DiT + DDIM 加速',
     quiz: {
-      q: 'Diffusion Policy 相比直接回归的核心优势是什么？',
+      q: 'Diffusion Policy 使用 DDIM 加速将推理步数从 100 步减少到 10 步。若使用原始 DDPM 采样，在 50Hz 控制频率下，每步去噪的时间预算是多少？',
       options: [
-        'A. 参数量更少',
-        'B. 推理速度更快',
-        'C. 能够建模多模态动作分布（如不同抓取策略）',
-        'D. 不需要训练数据'
+        'A. 2ms',
+        'B. 0.2ms',
+        'C. 20ms',
+        'D. 200ms'
       ],
-      answer: 2,
-      explain: '直接回归方法通常假设动作分布为单峰（如高斯），面对"从左侧或右侧抓取"这类多模态场景会预测均值（导致失败）。Diffusion Policy 学习完整的动作分布，能采样出任一有效模态。'
+      answer: 1,
+      explain: '50Hz 意味着每个动作需在 20ms 内完成。DDPM 100 步 → 每步 20ms/100 = 0.2ms，极为苛刻。DDIM 10 步 → 每步 2ms，在现代 GPU 上可行。这就是 DDIM 加速的实际意义。'
     },
     compareWith: {
-      params: '~300M',
+      params: '~50M',
       action_repr: '连续扩散生成',
-      vision_encoder: 'ResNet / ViT',
+      vision_encoder: 'ResNet-18 / ViT',
       language_model: '外部编码器',
-      control_freq: '10-20Hz',
-      core_innovation: '扩散模型建模动作分布',
+      control_freq: '10-30Hz',
+      core_innovation: '开创扩散策略路线，引用 2700+',
       known_issues: '推理需多步去噪，延迟 100-500ms'
     }
   },
   {
-    id: 'octo', num: 5, name: 'Octo', fullName: '开源通用机器人策略 (Octo)',
+    id: 'act', num: 4, name: 'ACT', fullName: 'Action Chunking with Transformers',
+    year: '2023.04', org: 'Stanford / Berkeley', parent: '—',
+    paperUrl: 'https://arxiv.org/abs/2304.13705',
+    graphCategory: 'diffusion',
+    route: 'CVAE',
+    motivation: '通过动作分块和 CVAE 解决行为克隆的累积误差和多模态性问题，在极少数据下实现高精度双臂操作',
+    summary: 'ACT 开创性地提出动作分块机制——一次预测未来 k=100 步动作（4 秒@25Hz），配合 CVAE 架构学习动作"意图"隐变量 z 和 Temporal Ensembling 平滑执行，仅需 50 个高质量演示即可在 ALOHA 双臂系统上达 80-90% 成功率。',
+    keyPoints: [
+      '动作分块：一次预测未来 k=100 步（4 秒@25Hz），减少累积误差',
+      'CVAE 架构：编码器 \\(q(z|s,a)\\) 学习动作意图，解码器 \\(p(a|s,z)\\) 生成动作',
+      'Temporal Ensembling：指数加权平均消除执行抖动',
+      '数据效率极高：50 个演示即可达 80-90% 成功率',
+      '控制频率 50Hz，典型应用：ALOHA 双臂穿线（96%）、转移立方体（92%）'
+    ],
+    detail: `<div class="algo-arch-img"><img src="images/act_architecture.png" alt="ACT Architecture" loading="lazy"><p class="img-caption">▲ ACT 架构：CVAE 编码器学习动作意图隐变量 z，解码器生成 k 步动作序列</p></div>
+<h4>CVAE 损失函数</h4>
+<div class="formula-box">
+$$\\mathcal{L}_{ACT} = \\underbrace{\\|a_{1:k} - \\hat{a}_{1:k}\\|^2}_{\\text{重构损失}} + \\beta \\cdot \\underbrace{D_{KL}(q_\\phi(z|a,o) \\| p(z))}_{\\text{KL 正则化}}$$
+</div>
+<p>其中 \\(p(z) = \\mathcal{N}(0, I)\\)，\\(\\beta \\in [0.01, 0.1]\\) 平衡重构与正则化。</p>
+
+<h4>Temporal Ensembling</h4>
+<div class="formula-box">
+$$a_t^{exec} = \\frac{\\sum_{i} w_i \\cdot \\hat{a}_t^{(i)}}{\\sum_i w_i}, \\quad w_i = \\exp(-\\lambda \\cdot \\text{age}_i)$$
+</div>
+<p>对来自不同时间步的重叠预测加权平均，\\(\\lambda\\) 控制衰减速度。</p>
+
+<h4>训练与推理对比</h4>
+<ul>
+<li><strong>训练</strong>：编码器接收 \\((s,a)\\) → 采样 \\(z \\sim q(z|s,a)\\) → 解码器重建 \\(a\\)</li>
+<li><strong>推理</strong>：不使用编码器 → 采样 \\(z \\sim \\mathcal{N}(0,I)\\) → 解码器生成 \\(a\\)</li>
+</ul>
+
+<h4>网络配置</h4>
+<table class="compare-table" style="max-width:500px">
+<thead><tr><th>组件</th><th>配置</th></tr></thead>
+<tbody>
+<tr><td>视觉编码器</td><td>ResNet-18</td></tr>
+<tr><td>CVAE 编码器</td><td>4 层 Transformer</td></tr>
+<tr><td>CVAE 解码器</td><td>6 层 Transformer</td></tr>
+<tr><td>潜在维度</td><td>d_z = 32</td></tr>
+<tr><td>动作块长度</td><td>k = 100（4 秒@25Hz）</td></tr>
+</tbody></table>`,
+    advantage: 'CVAE + 动作分块',
+    actionType: '连续分块（k=100）',
+    controlHz: '50Hz',
+    openSource: '是',
+    extraMechanism: '动作分块 + 时序集成',
+    quiz: {
+      q: 'ACT 中 CVAE 的 KL 散度正则化系数 β 如果设置过大，会导致什么问题？',
+      options: [
+        'A. 训练速度变慢',
+        'B. 后验坍塌——z 不再携带动作信息，解码器退化为仅依赖观测的条件模型',
+        'C. 模型参数量增加',
+        'D. 动作维度不匹配'
+      ],
+      answer: 1,
+      explain: 'β 过大会迫使编码器输出与先验完全相同的分布（q ≈ p），此时 z 不携带任何动作信息，解码器只能依赖观测 o，丧失了捕获多模态风格的能力，即后验坍塌（Posterior Collapse）。'
+    },
+    compareWith: {
+      params: '~30M',
+      action_repr: '连续分块（k=100）',
+      vision_encoder: 'ResNet-18',
+      language_model: '无（状态输入）',
+      control_freq: '50Hz',
+      core_innovation: '动作分块 + CVAE + 时序集成',
+      known_issues: '对数据质量要求高'
+    }
+  },
+  {
+    id: 'openvla', num: 5, name: 'OpenVLA', fullName: '开源视觉-语言-动作模型',
+    year: '2024.06', org: 'Stanford / UC Berkeley', parent: 'RT-2',
+    paperUrl: 'https://arxiv.org/abs/2406.09246',
+    graphCategory: 'autoregressive',
+    route: '自回归',
+    motivation: '构建开源、高效的 VLA 基座模型，使 7B 参数超越 55B 的 RT-2-X',
+    summary: 'OpenVLA 是当前最流行的开源 VLA 标杆，基于 Llama-2 7B 骨干，融合 DINOv2（空间）+ SigLIP（语义）双视觉编码器，在 OXE 970K 轨迹上训练，性能超越闭源 RT-2-X 达 16.5%。支持 LoRA 高效微调（仅 1.4% 参数），引用 680+。',
+    keyPoints: [
+      '7.6B 参数，Llama-2 7B 骨干，首个主流开源 VLA',
+      'DINOv2（空间几何）+ SigLIP（语义理解）双视觉编码器互补融合',
+      '在 OXE 数据集 970K 轨迹上预训练',
+      'LoRA 微调仅需 ~100M 参数（1.4%），1×A100 即可，4-8h',
+      '零样本成功率 64%，LoRA 微调后 86%，超越 RT-2-X 16.5%'
+    ],
+    detail: `<div class="algo-arch-img"><img src="images/openvla_architecture.png" alt="OpenVLA Architecture" loading="lazy"><p class="img-caption">▲ OpenVLA 架构：DINOv2 + SigLIP 双视觉编码器 → MLP 投影 → Llama-2 7B 自回归解码</p></div>
+<h4>三阶段架构</h4>
+<ol>
+<li><strong>双视觉编码</strong>：DINOv2（空间几何特征："在哪里"）+ SigLIP（语义特征："是什么"）</li>
+<li><strong>MLP 投影</strong>：将视觉 Token 映射至 LLM 嵌入空间</li>
+<li><strong>自回归解码</strong>：[视觉Token] + [语言指令Token] → Llama-2 7B → 256-bin 动作Token</li>
+</ol>
+
+<h4>自回归动作生成</h4>
+<div class="formula-box">
+$$P(A|I, L) = \\prod_{t=1}^{7} P(a_t | a_{\\lt t}, I, L; \\theta)$$
+</div>
+
+<h4>LoRA 低秩分解</h4>
+<div class="formula-box">
+$$W' = W + \\Delta W = W + BA, \\quad B \\in \\mathbb{R}^{d \\times r}, A \\in \\mathbb{R}^{r \\times k}$$
+</div>
+<p>其中 \\(r=32\\) 为低秩维度。全量微调 7B (100%): 8×A100, 24-48h；LoRA: ~100M (1.4%): 1×A100, 4-8h。</p>
+
+<h4>为什么用双视觉编码器？</h4>
+<ul>
+<li><strong>DINOv2</strong>：自监督学习，擅长空间几何特征（物体边界、深度关系）— "在哪里"</li>
+<li><strong>SigLIP</strong>：对比学习，擅长语义特征（物体类别、属性）— "是什么"</li>
+<li>机器人操作同时需要"在哪里"和"是什么"，双编码器互补融合</li>
+</ul>`,
+    advantage: '继承 LLM 语义推理 + 双视觉编码',
+    actionType: '256-bin 离散 Token',
+    controlHz: '5-10Hz',
+    openSource: '是',
+    extraMechanism: 'DINOv2 + SigLIP + LoRA',
+    quiz: {
+      q: 'OpenVLA 融合 DINOv2 和 SigLIP 两个视觉编码器的设计动机是什么？',
+      options: [
+        'A. 单纯增加参数量',
+        'B. DINOv2 擅长空间几何、SigLIP 擅长语义，两者互补覆盖"在哪里"和"是什么"',
+        'C. 降低推理延迟',
+        'D. 减少训练数据需求'
+      ],
+      answer: 1,
+      explain: 'DINOv2 通过自监督学习擅长提取空间几何特征（物体边界、深度），SigLIP 通过对比学习擅长提取语义特征（物体类别、属性）。机器人操作同时需要空间精度和语义理解，双编码器融合兼具两者。'
+    },
+    compareWith: {
+      params: '7.6B',
+      action_repr: '256-bin 离散 Token',
+      vision_encoder: 'DINOv2 + SigLIP',
+      language_model: 'Llama-2 7B',
+      control_freq: '5-10Hz',
+      core_innovation: '开源 VLA 标杆 + 双视觉编码 + LoRA',
+      known_issues: '离散化损失动作精度'
+    }
+  },
+  {
+    id: 'octo', num: 6, name: 'Octo', fullName: '开源通用机器人策略',
     year: '2024.05', org: 'UC Berkeley', parent: 'Diffusion Policy',
-    paperUrl: 'https://github.com/octo-models/octo',
+    paperUrl: 'https://arxiv.org/abs/2405.12213',
     graphCategory: 'diffusion',
     route: '扩散',
-    motivation: '构建首个真正意义上的开源通用机器人策略基础模型',
-    summary: 'Octo 是首个开源通用机器人策略，采用 ViT 骨干搭配扩散动作头，通过 Readout Token 机制灵活处理多模态输入，提供 27M/93M 两种规格，适合快速微调适配多种任务。',
+    motivation: '构建轻量级开源通用策略，支持多种机器人平台即插即用微调',
+    summary: 'Octo 是首个开源通用机器人策略基础模型，93M 参数的 Transformer 骨干搭配轻量扩散头，通过 Readout Token 机制灵活处理多模态输入，在 800K 轨迹上预训练，微调仅需 <1h 和 <100 个演示。',
     keyPoints: [
-      '参数规模：27M (Small) / 93M (Base)',
-      'ViT 骨干 + 可学习 Readout Token + 扩散动作头',
-      '支持多相机视图、语言指令、图像目标',
-      '训练数据：Open X-Embodiment 子集，约 800k 轨迹',
-      '定位：轻量级通用策略，适合快速微调'
+      '参数规模：27M (Small) / 93M (Base)，轻量级通用策略',
+      'Readout Token 机制：仅 attend 历史观测，保持因果性，动态提取任务相关特征',
+      'Transformer 单次前向传播 + 轻量扩散头生成动作块',
+      '800K 轨迹预训练，微调仅需 <1h 和 <100 个演示',
+      '在 WidowX、Franka、Allegro Hand 等 9 种机器人上验证'
     ],
-    detail: `<h4>架构设计</h4>
+    detail: `<div class="algo-arch-img"><img src="images/octo_architecture.png" alt="Octo Architecture" loading="lazy"><p class="img-caption">▲ Octo 架构：Transformer + Readout Token + 轻量扩散头</p></div>
+<h4>架构设计</h4>
 <ol>
 <li><strong>视觉编码</strong>：ViT 处理多相机输入</li>
 <li><strong>Readout Token</strong>：通过 Cross-Attention 从 ViT 特征中动态提取任务相关信息</li>
@@ -293,398 +376,405 @@ $$A^{k-1} = \\sqrt{\\bar{\\alpha}_{k-1}} \\left( \\frac{A^k - \\sqrt{1-\\bar{\\a
 </ol>
 
 <h4>Readout Token 机制</h4>
-<p>不同于直接使用 CLS Token，Octo 引入专用的 Readout Token：</p>
 <ul>
-<li>通过 Cross-Attention 从 ViT 特征中动态提取任务相关信息</li>
-<li>支持灵活的多模态条件组合（语言/图像目标）</li>
-<li>不同 Readout Token 可关注不同模态信息</li>
+<li>仅 attend 到历史观测，不被其他 Token attend（保持因果性）</li>
+<li>输出嵌入 \\(h_{readout}\\) 送入轻量扩散头</li>
 </ul>
 
-<h4>两种规模对比</h4>
-<ul>
-<li><strong>Octo-Small</strong>（27M）：ViT-S/16，适合边缘部署和快速实验</li>
-<li><strong>Octo-Base</strong>（93M）：ViT-B/16，标准研究基准</li>
-</ul>`,
+<h4>扩散头训练损失</h4>
+<div class="formula-box">
+$$\\mathcal{L} = \\mathbb{E}_{k, \\epsilon}\\left[\\|\\epsilon - \\epsilon_\\theta(A^k, h_{readout}, k)\\|^2\\right]$$
+</div>
+
+<h4>网络配置</h4>
+<table class="compare-table" style="max-width:500px">
+<thead><tr><th>组件</th><th>配置</th><th>参数量</th></tr></thead>
+<tbody>
+<tr><td>视觉编码器</td><td>CNN Patch Encoder</td><td>15M</td></tr>
+<tr><td>Transformer</td><td>12 层，dim=768</td><td>65M</td></tr>
+<tr><td>扩散头</td><td>3 层 MLP</td><td>13M</td></tr>
+<tr><td>总计</td><td>-</td><td>93M</td></tr>
+</tbody></table>`,
     advantage: 'Readout Token 动态特征提取',
     actionType: '连续扩散生成',
-    controlHz: '10Hz',
+    controlHz: '10-20Hz',
     openSource: '是',
     extraMechanism: 'ViT + Readout Token + T5',
     quiz: {
-      q: 'Octo 相比 OpenVLA 的主要设计取舍是什么？',
+      q: 'Octo 的 Readout Token 为什么需要保持"仅 attend 到历史观测，不被其他 Token attend"的因果性？',
       options: [
-        'A. 牺牲语义理解能力，换取更快的推理速度和更低的部署成本',
-        'B. 牺牲参数规模，换取更强的语义理解',
-        'C. 牺牲开源程度，换取更好的性能',
-        'D. 牺牲多模态支持，换取更简单的架构'
+        'A. 减少计算量',
+        'B. 避免信息泄露——防止未来信息影响 Readout Token 的表征',
+        'C. 支持多语言输入',
+        'D. 提高动作精度'
       ],
-      answer: 0,
-      explain: 'Octo（93M）比 OpenVLA（7B）小约 75 倍，采用扩散头而非 LLM 自回归。这种设计牺牲了大语言模型的深度语义推理能力，但获得了更快的推理速度和更低的部署成本。'
+      answer: 1,
+      explain: '如果 Readout Token 被未来时间步 attend，其表征将包含未来信息，导致训练（teacher forcing）与推理（自回归）不一致。单向 attention 确保聚合的是"到目前为止的全部历史信息"，符合决策因果逻辑。'
     },
     compareWith: {
       params: '93M (Base)',
       action_repr: '连续扩散生成',
       vision_encoder: 'ViT-B/16',
       language_model: 'T5',
-      control_freq: '10Hz',
+      control_freq: '10-20Hz',
       core_innovation: 'Readout Token + 轻量扩散头',
-      known_issues: '参数小，语义推理能力有限'
+      known_issues: '参数小，语义推理有限'
     }
   },
   {
-    id: 'openvla', num: 6, name: 'OpenVLA', fullName: '开源视觉-语言-动作模型 (OpenVLA)',
-    year: '2024.06', org: 'Stanford / UC Berkeley', parent: 'RT-2',
-    paperUrl: 'https://arxiv.org/abs/2406.09246',
-    graphCategory: 'autoregressive',
-    route: '自回归',
-    motivation: '构建最流行的开源 VLA 模型，使 VLA 研究可及',
-    summary: 'OpenVLA 是目前最流行的开源 VLA 模型，基于 Llama 2 7B 骨干，融合 DINOv2（空间）+ SigLIP（语义）双视觉编码器，支持 LoRA 高效微调（仅 1.4% 参数），在多项任务中超越闭源 RT-2-X。',
-    keyPoints: [
-      '7B 参数，Llama 2 骨干',
-      'DINOv2（空间几何）+ SigLIP（语义）双视觉编码器融合',
-      '256-bin 离散动作 Token',
-      'LoRA 微调仅需 ~100M 参数（1.4%），1×A100 即可',
-      '在多项基准上超越闭源 RT-2-X'
-    ],
-    detail: `<h4>三阶段架构</h4>
-<ol>
-<li><strong>双视觉编码</strong>：DINOv2（空间几何特征）+ SigLIP（语义特征）</li>
-<li><strong>MLP 投影</strong>：将视觉 Token 映射至 LLM 嵌入空间</li>
-<li><strong>自回归解码</strong>：[视觉Token] + [语言指令Token] → Llama 2 7B → 256-bin 动作Token</li>
-</ol>
-
-<h4>为什么用双视觉编码器？</h4>
-<ul>
-<li><strong>DINOv2</strong>：自监督学习，擅长空间几何特征（物体边界、深度关系）— "在哪里"</li>
-<li><strong>SigLIP</strong>：对比学习，擅长语义特征（物体类别、属性）— "是什么"</li>
-<li>双编码器融合使模型兼具空间定位精度和语义理解能力</li>
-</ul>
-
-<h4>LoRA 微调</h4>
-<div class="formula-box">
-$$W' = W + \\Delta W = W + BA$$
-</div>
-<p>其中 \\(B \\in \\mathbb{R}^{d \\times r}\\)，\\(A \\in \\mathbb{R}^{r \\times k}\\)，\\(r=32\\) 为低秩维度。</p>
-<ul>
-<li><strong>全量微调</strong>：7B (100%)，8×A100，24-48h</li>
-<li><strong>LoRA 微调</strong>：~100M (1.4%)，1×A100，4-8h</li>
-</ul>`,
-    advantage: '继承 LLM 语义推理 + 双视觉编码',
-    actionType: '256-bin 离散 Token',
-    controlHz: '10Hz',
-    openSource: '是',
-    extraMechanism: 'DINOv2 + SigLIP + LoRA',
-    quiz: {
-      q: 'OpenVLA 为什么融合 DINOv2 和 SigLIP 两个视觉编码器？',
-      options: [
-        'A. 单纯增加参数量',
-        'B. DINOv2 擅长空间几何、SigLIP 擅长语义，两者互补覆盖"在哪里"和"是什么"',
-        'C. 降低推理延迟',
-        'D. 减少训练数据需求'
-      ],
-      answer: 1,
-      explain: 'DINOv2 通过自监督学习擅长提取空间几何特征（如物体边界、深度关系），SigLIP 通过对比学习擅长提取语义特征（如物体类别、属性）。机器人操作需要同时理解"在哪里"和"是什么"，双编码器融合兼具两者优势。'
-    },
-    compareWith: {
-      params: '7B',
-      action_repr: '256-bin 离散 Token',
-      vision_encoder: 'DINOv2 + SigLIP',
-      language_model: 'Llama 2 7B',
-      control_freq: '10Hz',
-      core_innovation: '开源 VLA + 双视觉编码 + LoRA',
-      known_issues: '离散化损失动作精度'
-    }
-  },
-  {
-    id: 'pi0', num: 7, name: 'π0', fullName: '流匹配 VLA (Physical Intelligence π0)',
-    year: '2024.10', org: 'Physical Intelligence', parent: '—',
-    paperUrl: 'https://arxiv.org/abs/2410.24164',
-    graphCategory: 'flow',
-    route: '流匹配',
-    motivation: '首次将流匹配引入 VLA，实现 50Hz 高频控制',
-    summary: 'π0 首次将流匹配（Flow Matching）引入 VLA 领域，通过 VLM 专家与 Action Expert 的分离设计，仅需 1-10 步 Euler 积分即可生成高质量动作，实现 50Hz 高频控制，在折叠衣物等灵巧任务中表现卓越。',
-    keyPoints: [
-      '3.3B 参数，PaliGemma 骨干 + 独立 Action Expert（300M）',
-      '流匹配：学习从噪声到动作的确定性向量场（ODE），路径为直线',
-      '推理仅需 1-10 步 Euler 积分，延迟 20-100ms',
-      '控制频率 50Hz，支持精细触觉反馈任务',
-      '典型任务：折叠衣物、整理桌面、灵巧装配'
-    ],
-    detail: `<h4>双模块架构</h4>
-<ol>
-<li><strong>VLM 专家</strong>（PaliGemma 3B）：视觉-语言理解，可冻结</li>
-<li><strong>Block-wise Causal Attention</strong>：语义特征交互</li>
-<li><strong>Action Expert</strong>（300M）：专用动作模块，流匹配生成连续动作</li>
-</ol>
-
-<h4>流匹配核心公式</h4>
-<p>训练目标 — 学习速度场 \\(v_\\theta\\)：</p>
-<div class="formula-box">
-$$\\mathcal{L}_{FM}(\\theta) = \\mathbb{E}_{\\tau, \\epsilon, A_t} \\left[ \\| v_\\theta(A_t^\\tau, \\tau, O_t) - (A_t - \\epsilon) \\|^2 \\right]$$
-</div>
-<p>其中 \\(\\tau \\in [0, 1]\\) 为时间步，\\(A_t^\\tau = (1-\\tau)\\epsilon + \\tau A_t\\) 为线性插值路径，\\(\\epsilon \\sim \\mathcal{N}(0, I)\\)。</p>
-
-<h4>推理过程 — ODE 积分（Euler 方法）</h4>
-<div class="formula-box">
-$$A_t^{\\tau+\\delta} = A_t^\\tau + \\delta \\cdot v_\\theta(A_t^\\tau, \\tau, O_t)$$
-</div>
-<p>通常仅需 10 步即可获得高质量动作输出。</p>
-
-<h4>流匹配 vs 扩散 的核心差异</h4>
-<ul>
-<li><strong>路径</strong>：流匹配走直线（ODE），扩散走曲线（SDE→ODE 近似）</li>
-<li><strong>效率</strong>：直线路径更短，ODE 比 SDE 求解更快</li>
-<li><strong>采样</strong>：1-10 步 Euler 积分 vs 10-50 步去噪</li>
-</ul>`,
-    advantage: 'VLM 专家 + 流匹配 Action Expert',
-    actionType: '流匹配连续',
-    controlHz: '50Hz',
-    openSource: '是',
-    extraMechanism: 'PaliGemma + Block-wise Attention',
-    quiz: {
-      q: '流匹配相比扩散模型的核心区别是什么？为什么 π0 能实现 50Hz？',
-      options: [
-        'A. 流匹配参数更少',
-        'B. 流匹配学习直线路径（ODE），1-10 步即可完成采样，延迟仅 20ms',
-        'C. 流匹配不需要训练',
-        'D. 流匹配使用更大的 batch size'
-      ],
-      answer: 1,
-      explain: '扩散模型学习曲线路径（SDE），流匹配学习直线路径（ODE）。直线路径更短，ODE 求解更快，单步 Euler 积分计算量远小于扩散去噪步骤。10 步 × 2ms/步 ≈ 20ms 延迟，满足 50Hz 控制需求。'
-    },
-    compareWith: {
-      params: '3.3B',
-      action_repr: '流匹配连续',
-      vision_encoder: 'PaliGemma 内置',
-      language_model: 'PaliGemma 3B',
-      control_freq: '50Hz',
-      core_innovation: '首个流匹配 VLA + VLM/Action 分离',
-      known_issues: '流匹配框架较新，调参经验较少'
-    }
-  },
-  {
-    id: 'rdt1b', num: 8, name: 'RDT-1B', fullName: '扩散 Transformer 双臂策略 (RDT-1B)',
-    year: '2024.10', org: 'THU / Shanghai AI Lab', parent: 'Diffusion Policy',
+    id: 'rdt1b', num: 7, name: 'RDT-1B', fullName: '扩散 Transformer 双臂策略',
+    year: '2024.10', org: '清华大学 / 上海 AI Lab', parent: 'Diffusion Policy',
     paperUrl: 'https://arxiv.org/abs/2410.07864',
     graphCategory: 'diffusion',
     route: '扩散',
-    motivation: '为双臂操作设计大规模扩散 Transformer，引入物理可解释动作空间',
-    summary: 'RDT-1B 是专为双臂操作设计的 1.2B 参数扩散 Transformer，引入物理可解释的统一动作空间和交替条件注入机制，使不同模态在不同层深度融合，避免简单拼接导致的特征干扰。',
+    motivation: '构建首个 10 亿参数级扩散基座模型，探索扩散策略的 Scaling Law，专为双臂操作优化',
+    summary: 'RDT-1B 是 1.2B 参数的 Diffusion Transformer（DiT），引入物理可解释的统一动作空间和交替条件注入机制，使不同模态在不同层深度融合。在双臂折叠衣物任务上成功率 93%，超越 Octo 31 个百分点。',
     keyPoints: [
-      '1.2B 参数的 Diffusion Transformer (DiT)',
-      '统一动作空间：物理可解释的 14 维双臂动作表示',
-      '交替条件注入：视觉/语言/本体感觉在不同层交替融合',
-      '控制频率 6Hz（动作块预测，16 步）',
-      '扩散步数：训练 1000 步 → DDIM 推理 50 步'
+      '1.2B 参数 DiT 架构，首个十亿级扩散基座模型',
+      '统一物理意义动作空间：14 维双臂表示（末端位姿 + 夹爪 ×2）',
+      '交替条件注入：视觉/语言/本体感觉在不同层交替融合，避免特征干扰',
+      '46 个数据集、多种机器人形态上预训练',
+      '训练 1000 步 → DDIM 推理 50 步，控制频率 6Hz'
     ],
-    detail: `<h4>统一动作空间</h4>
-<p>RDT-1B 定义了物理可解释的统一动作表示：</p>
+    detail: `<div class="algo-arch-img"><img src="images/rdt1b_architecture.png" alt="RDT-1B Architecture" loading="lazy"><p class="img-caption">▲ RDT-1B 架构：1.2B DiT + 统一物理动作空间 + 交替条件注入</p></div>
+<h4>DiT 去噪过程</h4>
+<div class="formula-box">
+$$A^{k-1} = \\text{DiT}(A^k, k, c), \\quad c = [h_{vision}, h_{language}, h_{state}]$$
+</div>
+
+<h4>统一动作空间编码</h4>
+<div class="formula-box">
+$$a_{unified} = T_{robot}(a_{raw}), \\quad T_{robot} \\in \\{\\text{末端位姿}, \\text{关节角}, \\text{夹爪}\\}$$
+</div>
 <ul>
-<li>维度 1-3：末端执行器位置 (xyz)</li>
-<li>维度 4-6：末端执行器姿态（欧拉角/四元数）</li>
+<li>维度 1-3：末端位置 (xyz)</li>
+<li>维度 4-6：末端姿态（欧拉角）</li>
 <li>维度 7：夹爪开合 [0, 1]</li>
-<li>维度 8-14：（双臂）另一臂动作，同上结构</li>
+<li>维度 8-14：另一臂，同上</li>
 </ul>
 
 <h4>交替条件注入</h4>
-<p>不同于简单拼接多模态 Token，RDT-1B 在 Transformer 的不同层交替注入条件：</p>
 <ul>
-<li>Layer 1: 注入视觉条件 → Self-Attention</li>
-<li>Layer 2: 注入语言条件 → Self-Attention</li>
+<li>Layer 1: 注入视觉 → Self-Attention</li>
+<li>Layer 2: 注入语言 → Self-Attention</li>
 <li>Layer 3: 注入本体感觉 → Self-Attention</li>
-<li>Layer 4: 注入视觉条件 → Self-Attention</li>
-<li>...（交替重复）</li>
+<li>...（交替重复，避免模态间干扰）</li>
 </ul>
-<p>这种设计避免了不同模态特征的相互干扰。</p>
 
-<h4>训练配置</h4>
-<ul>
-<li>扩散步数：1000 步（训练）→ 50 步（DDIM 推理）</li>
-<li>动作块长度：16 步</li>
-<li>语言编码：T5-XXL</li>
-</ul>`,
+<h4>网络配置</h4>
+<table class="compare-table" style="max-width:500px">
+<thead><tr><th>组件</th><th>配置</th><th>参数量</th></tr></thead>
+<tbody>
+<tr><td>视觉编码器</td><td>SigLIP-So400M</td><td>400M</td></tr>
+<tr><td>DiT 骨干</td><td>24 层，dim=1536</td><td>1.2B</td></tr>
+<tr><td>总计</td><td>-</td><td>~1.6B</td></tr>
+</tbody></table>`,
     advantage: '物理可解释统一动作空间',
     actionType: '连续扩散（DiT）',
     controlHz: '6Hz',
     openSource: '是',
     extraMechanism: '交替条件注入 + T5-XXL',
     quiz: {
-      q: 'RDT-1B 为什么采用"交替条件注入"而非简单拼接？',
+      q: 'RDT-1B 的"统一物理意义动作空间"如何帮助跨机器人泛化？',
       options: [
-        'A. 减少参数量',
-        'B. 加快推理速度',
-        'C. 避免不同模态特征的相互干扰，实现均衡融合',
-        'D. 支持更多输入模态'
+        'A. 增加模型参数量',
+        'B. 将不同机器人的控制指令映射到语义一致的物理空间（如末端位移+旋转+夹爪），学习通用运动模式',
+        'C. 减少训练数据需求',
+        'D. 提高推理速度'
       ],
-      answer: 2,
-      explain: '简单拼接多模态 Token 时，不同模态可能在 Self-Attention 中相互干扰（如视觉压制语言）。交替注入使每个模态在专用层中独立处理，再通过跨层传递逐步融合，实现更均衡的多模态理解。'
+      answer: 1,
+      explain: '不同机器人原始动作空间差异大（关节角 vs 末端位姿，不同维度和范围）。统一到物理可解释表示（末端位移+旋转+夹爪）后，模型能学到跨形态的通用运动模式，而非特定机器人的控制信号。'
     },
     compareWith: {
       params: '1.2B',
       action_repr: '连续扩散（DiT）',
-      vision_encoder: 'ViT',
+      vision_encoder: 'SigLIP-So400M',
       language_model: 'T5-XXL',
       control_freq: '6Hz',
-      core_innovation: '统一动作空间 + 交替条件注入',
-      known_issues: '需要多卡训练，推理延迟中等'
+      core_innovation: '十亿级 DiT + 统一动作空间 + 交替注入',
+      known_issues: '需多卡训练，推理延迟中等'
     }
   },
   {
-    id: 'grootn1', num: 9, name: 'GR00T N1', fullName: 'NVIDIA 人形机器人基础模型',
+    id: 'pi0', num: 8, name: 'π0', fullName: '流匹配 VLA (Physical Intelligence)',
+    year: '2024.10', org: 'Physical Intelligence', parent: '—',
+    paperUrl: 'https://arxiv.org/abs/2410.24164',
+    graphCategory: 'flow',
+    route: '流匹配',
+    motivation: '首次将流匹配引入 VLA，通过确定性 ODE 实现 50Hz 高频控制，解决扩散模型推理延迟问题',
+    summary: 'π0 首次将流匹配（Flow Matching）引入 VLA 领域，通过学习从噪声到动作的确定性向量场（ODE），仅需 1-10 步 Euler 积分即可生成高质量动作。双专家架构——冻结 PaliGemma 3B + 可训练 Action Expert 300M，实现 50Hz 高频控制。引用 310+。',
+    keyPoints: [
+      '3.3B 参数，PaliGemma 3B（冻结）+ Action Expert 300M（可训练）',
+      '流匹配：学习确定性向量场 \\(v_\\theta\\)，路径为直线（ODE），非曲线（SDE）',
+      '推理仅需 1-10 步 Euler 积分，延迟 20-100ms',
+      'Blockwise Causal Attention 实现两个专家间高效通信',
+      '7 种机器人预训练，50Hz 控制，折叠衣物等灵巧任务超 90% 成功率'
+    ],
+    detail: `<div class="algo-arch-img"><img src="images/pi0_architecture.png" alt="π0 Architecture" loading="lazy"><p class="img-caption">▲ π0 架构：PaliGemma VLM 专家（冻结）+ Action Expert（可训练）双专家流匹配</p></div>
+<h4>流匹配核心公式</h4>
+<p>训练目标——学习速度场 \\(v_\\theta\\)：</p>
+<div class="formula-box">
+$$\\mathcal{L}_{FM}(\\theta) = \\mathbb{E}_{\\tau, \\epsilon, A}\\left[\\|v_\\theta(A_\\tau, \\tau, O, L) - (A - \\epsilon)\\|^2\\right]$$
+</div>
+<p>其中 \\(\\tau \\in [0,1]\\) 为时间步，\\(A_\\tau = (1-\\tau)\\epsilon + \\tau A\\) 为线性插值路径。</p>
+
+<h4>推理——ODE 积分（Euler 方法）</h4>
+<div class="formula-box">
+$$A^{\\tau+\\delta} = A^\\tau + \\delta \\cdot v_\\theta(A^\\tau, \\tau, O, L)$$
+</div>
+<p>通常 10 步即可获得高质量输出。</p>
+
+<h4>流匹配 vs 扩散</h4>
+<ul>
+<li><strong>路径</strong>：流匹配走直线（ODE），扩散走曲线（SDE→ODE 近似）</li>
+<li><strong>效率</strong>：直线更短，ODE 求解更快</li>
+<li><strong>采样</strong>：1-10 步 vs 10-50 步</li>
+</ul>
+
+<h4>双专家架构</h4>
+<ul>
+<li><strong>Expert 1（VLM）</strong>：PaliGemma 3B（冻结），处理图像和语言 Token，提供语义理解</li>
+<li><strong>Expert 2（Action）</strong>：Gemma 300M（可训练），处理机器人状态和噪声动作 Token，输出向量场</li>
+<li>通过 Blockwise Causal Attention 高效通信</li>
+</ul>`,
+    advantage: 'VLM + 流匹配 Action Expert',
+    actionType: '流匹配连续',
+    controlHz: '50Hz+',
+    openSource: '是',
+    extraMechanism: 'PaliGemma + Block-wise Attention',
+    quiz: {
+      q: '从数学角度解释，为什么流匹配比扩散模型采样更快？',
+      options: [
+        'A. 流匹配参数更少',
+        'B. 流匹配学习直线路径（确定性 ODE），采样路径更短且无随机扰动，1-10 步即可收敛',
+        'C. 流匹配不需要训练',
+        'D. 流匹配使用更大的 batch size'
+      ],
+      answer: 1,
+      explain: '扩散模型使用随机 SDE，路径曲折，需 50-100 步稳定。流匹配学习确定性向量场，线性路径 A_τ = (1-τ)ε + τA 是最短插值路径，Euler 积分仅需 10 步收敛。10 步 × 2ms ≈ 20ms 延迟，满足 50Hz。'
+    },
+    compareWith: {
+      params: '3.3B',
+      action_repr: '流匹配连续',
+      vision_encoder: 'PaliGemma 内置',
+      language_model: 'PaliGemma 3B',
+      control_freq: '50Hz+',
+      core_innovation: '首个流匹配 VLA + VLM/Action 双专家分离',
+      known_issues: '框架较新，调参经验较少'
+    }
+  },
+  {
+    id: 'pi0fast', num: 9, name: 'π0-FAST', fullName: '频域动作压缩 VLA',
+    year: '2025.01', org: 'Physical Intelligence', parent: 'π0',
+    paperUrl: 'https://arxiv.org/abs/2501.09747',
+    graphCategory: 'flow',
+    route: '流匹配/自回归',
+    motivation: '通过 DCT 频域压缩将动作序列长度压缩 10 倍，训练效率提升 5 倍',
+    summary: 'π0-FAST 引入 FAST（Frequency-space Action Sequence Tokenization），利用 DCT 将动作从时域转为频域，低频分量集中大部分能量，通过量化和 BPE 编码实现高压缩率。训练速度提升 5 倍，推理质量与 π0 持平。',
+    keyPoints: [
+      'FAST 方法：DCT 频域转换 + 量化 + BPE 编码',
+      '动作序列长度压缩 10 倍以上',
+      '兼容自回归预测，训练速度提升 5 倍',
+      '与 π0 流匹配框架无缝集成',
+      '在相同计算预算下，训练效率远超原始 π0'
+    ],
+    detail: `<div class="algo-arch-img"><img src="images/pi0fast_architecture.png" alt="π0-FAST Architecture" loading="lazy"><p class="img-caption">▲ π0-FAST 架构：DCT 频域转换 → 量化 → BPE 编码 → 自回归/流匹配生成</p></div>
+<h4>离散余弦变换（DCT）</h4>
+<div class="formula-box">
+$$X_k = \\sum_{n=0}^{N-1} x_n \\cos\\left[\\frac{\\pi}{N}\\left(n + \\frac{1}{2}\\right)k\\right], \\quad k = 0, 1, ..., N-1$$
+</div>
+
+<h4>频域压缩</h4>
+<p>保留前 \\(K\\) 个低频系数（\\(K \\ll N\\)），高频置零：</p>
+<div class="formula-box">
+$$\\hat{x}_n = \\text{IDCT}([X_0, X_1, ..., X_{K-1}, 0, ..., 0])$$
+</div>
+
+<h4>完整流程</h4>
+<ol>
+<li><strong>DCT 变换</strong>：时域动作序列 → 频域系数</li>
+<li><strong>截断</strong>：保留低频，丢弃高频</li>
+<li><strong>量化</strong>：将频域系数离散化</li>
+<li><strong>BPE 编码</strong>：进一步压缩 Token 数量</li>
+<li><strong>自回归预测</strong>：压缩后的 Token 序列可用于自回归生成</li>
+</ol>`,
+    advantage: '频域压缩 + 自回归兼容',
+    actionType: '频域压缩 Token',
+    controlHz: '50Hz+',
+    openSource: '是',
+    extraMechanism: 'DCT + BPE + π0 框架',
+    quiz: {
+      q: 'π0-FAST 使用 DCT 进行频域压缩的核心假设是什么？',
+      options: [
+        'A. 动作序列是随机的',
+        'B. 动作轨迹的能量集中在低频分量——动作变化平滑，高频细节可丢弃',
+        'C. 所有频率分量等重要',
+        'D. 需要更多数据训练'
+      ],
+      answer: 1,
+      explain: '机器人动作轨迹通常是平滑连续的（关节不会突变），其能量主要集中在低频分量。DCT 保留低频、丢弃高频的做法正是利用了这一物理特性，在几乎不损失动作质量的前提下大幅压缩序列长度。'
+    },
+    compareWith: {
+      params: '3.3B',
+      action_repr: '频域压缩 Token',
+      vision_encoder: 'PaliGemma 内置',
+      language_model: 'PaliGemma 3B',
+      control_freq: '50Hz+',
+      core_innovation: 'DCT 频域动作压缩，训练加速 5 倍',
+      known_issues: '压缩可能损失极高频动作细节'
+    }
+  },
+  {
+    id: 'smolvla', num: 10, name: 'SmolVLA', fullName: '轻量级 CPU 可部署 VLA',
+    year: '2025.06', org: 'Hugging Face', parent: 'π0',
+    paperUrl: 'https://arxiv.org/abs/2506.01844',
+    graphCategory: 'flow',
+    route: '流匹配',
+    motivation: '构建能在 CPU 上运行的轻量级 VLA，民主化 VLA 部署',
+    summary: 'SmolVLA 仅 450M 参数，通过层跳跃（仅使用视觉编码器第 6/12/18/24 层，计算量减 60%）和视觉 Token 压缩（256→64 个 Token）实现极致轻量化，支持 CPU 部署和异步推理（提升 30% 响应），以 1/15 的参数量达到 OpenVLA 90% 性能。',
+    keyPoints: [
+      '仅 450M 参数，支持 CPU 部署',
+      '层跳跃：SigLIP 仅使用第 6/12/18/24 层，计算量减少 ~60%',
+      'Perceiver Resampler：256 个视觉 Token 压缩至 64 个',
+      '异步推理：预测与执行并行，提升 30% 响应速度',
+      '集成于 Hugging Face LeRobot 库'
+    ],
+    detail: `<div class="algo-arch-img"><img src="images/smolvla_architecture.png" alt="SmolVLA Architecture" loading="lazy"><p class="img-caption">▲ SmolVLA 架构：层跳跃 SigLIP + Perceiver Resampler + 轻量 Flow Matching Transformer</p></div>
+<h4>轻量化技术</h4>
+<ul>
+<li><strong>层跳跃</strong>：SigLIP 通常 24 层，SmolVLA 仅使用第 6、12、18、24 层输出 → 计算量减 ~60%</li>
+<li><strong>Token 压缩</strong>：Perceiver Resampler 将 256 个视觉 Token 压缩为 64 个</li>
+<li><strong>异步推理</strong>：预测与执行并行，减少等待时间</li>
+</ul>
+
+<h4>网络配置</h4>
+<table class="compare-table" style="max-width:500px">
+<thead><tr><th>组件</th><th>配置</th><th>参数量</th></tr></thead>
+<tbody>
+<tr><td>视觉编码器</td><td>SigLIP（Layer-Skipped）</td><td>150M</td></tr>
+<tr><td>Token 压缩</td><td>Perceiver Resampler</td><td>50M</td></tr>
+<tr><td>Flow Matching Transformer</td><td>8 层</td><td>250M</td></tr>
+<tr><td>总计</td><td>-</td><td>450M</td></tr>
+</tbody></table>
+
+<h4>性能与成本权衡</h4>
+<ul>
+<li>OpenVLA (7.6B): 基准性能，需高端 GPU</li>
+<li>SmolVLA (450M): 90% 性能，CPU 可运行</li>
+<li>参数压缩比：~17 倍</li>
+</ul>`,
+    advantage: '极致轻量化 + CPU 部署',
+    actionType: '流匹配连续',
+    controlHz: '30-50Hz',
+    openSource: '是',
+    extraMechanism: '层跳跃 + Perceiver Resampler',
+    quiz: {
+      q: 'SmolVLA 以 1/17 的参数量达到 OpenVLA 90% 性能，其核心轻量化手段是什么？',
+      options: [
+        'A. 使用更小的 LLM',
+        'B. 层跳跃（60% 计算量减少）+ Perceiver Resampler Token 压缩（256→64）',
+        'C. 只使用单一视觉编码器',
+        'D. 降低动作离散化精度'
+      ],
+      answer: 1,
+      explain: 'SmolVLA 两大轻量化手段：(1) 层跳跃仅使用 SigLIP 第 6/12/18/24 层，减少约 60% 视觉编码计算；(2) Perceiver Resampler 将 256 个视觉 Token 压缩为 64 个，减少后续 Transformer 处理的序列长度。'
+    },
+    compareWith: {
+      params: '450M',
+      action_repr: '流匹配连续',
+      vision_encoder: 'SigLIP（层跳跃）',
+      language_model: '轻量 LM',
+      control_freq: '30-50Hz',
+      core_innovation: 'CPU 可部署 VLA，17 倍参数压缩',
+      known_issues: '性能相比大模型有约 10% 差距'
+    }
+  },
+  {
+    id: 'grootn1', num: 11, name: 'GR00T N1', fullName: 'NVIDIA 人形机器人基础模型',
     year: '2025.03', org: 'NVIDIA', parent: 'Diffusion Policy',
     paperUrl: 'https://arxiv.org/abs/2503.14734',
-    graphCategory: 'diffusion',
-    route: '扩散（双系统）',
-    motivation: '借鉴认知科学双系统理论，实现规划与执行的解耦',
-    summary: 'GR00T N1 采用认知科学启发的双系统架构：System 2（VLM 慢思考）负责语义理解和任务分解（1-5Hz），System 1（DiT 快反应）负责实时轨迹生成（30Hz），通过异步通信实现规划与执行解耦。',
+    graphCategory: 'dual',
+    route: '双系统',
+    motivation: '借鉴认知科学双系统理论，解耦语义推理与高频物理控制',
+    summary: 'GR00T N1 采用认知科学启发的双系统架构：System 2（Cosmos-Reason VLM）负责语义理解和任务分解（1-10Hz），System 1（DiT）负责实时轨迹生成（200Hz），通过潜在表征异步通信解耦规划与执行，面向人形机器人全身控制。',
     keyPoints: [
       '约 2B 参数，双系统架构设计',
-      'System 2：Cosmos-Reason VLM，语义推理 @ 1-5Hz',
-      'System 1：Diffusion Transformer，实时控制 @ 30Hz',
+      'System 2：Cosmos-Reason VLM，语义推理 @ 1-10Hz',
+      'System 1：Diffusion Transformer，实时控制 @ 200Hz',
       '异步消息队列通信，System 2 更新不阻塞 System 1',
-      '目标平台：人形机器人（Figure、1X 等）'
+      '在 Fourier GR-1 人形机器人上完成部署验证'
     ],
-    detail: `<h4>双系统架构</h4>
+    detail: `<div class="algo-arch-img"><img src="images/groot_n1_architecture.png" alt="GR00T N1 Architecture" loading="lazy"><p class="img-caption">▲ GR00T N1 双系统架构：System 2（VLM 慢思考 1-10Hz）+ System 1（DiT 快反应 200Hz）</p></div>
+<h4>双系统架构</h4>
 <ul>
-<li><strong>System 2（慢思考）</strong>：
+<li><strong>System 2（慢思考）</strong>：Cosmos-Reason VLM，1-10Hz
   <ul>
-  <li>Cosmos-Reason VLM</li>
-  <li>理解复杂指令 → 长程任务规划 → 输出子目标序列</li>
-  <li>运行频率：1-5Hz</li>
+  <li>场景理解 → 任务分解 → 输出子目标序列 + 潜在目标表征</li>
   </ul>
 </li>
-<li><strong>System 1（快反应）</strong>：
+<li><strong>System 1（快反应）</strong>：Diffusion Transformer，200Hz
   <ul>
-  <li>Diffusion Transformer (DiT)</li>
-  <li>接收子目标条件 → 生成底层动作 → 处理实时反馈</li>
-  <li>运行频率：30Hz</li>
+  <li>接收当前状态 + 目标表征 → 生成关节力矩 → 实时平衡控制</li>
   </ul>
 </li>
 </ul>
 
 <h4>异步通信协议</h4>
-<p>两系统通过异步消息队列通信，System 2 更新子目标时不阻塞 System 1 执行。</p>
-<ul>
-<li>System 2 输出：子目标序列（语义级）</li>
-<li>System 1 输出：关节角度/力矩（物理级）</li>
-</ul>
+<p>System 2 输出子目标（语义级），System 1 输出力矩（物理级），通过异步消息队列通信互不阻塞。</p>
 
 <h4>System 1 条件注入</h4>
-<p>DiT 动作头采用与 RDT-1B 类似的交替条件注入，融合：</p>
+<p>DiT 动作头采用交替条件注入（类似 RDT-1B），融合：视觉观测（多相机）、语言子目标（来自 System 2）、本体感觉（关节角度/力矩）。</p>
+
+<h4>为什么需要双系统？</h4>
 <ul>
-<li>视觉观测（多相机）</li>
-<li>语言子目标（来自 System 2）</li>
-<li>本体感觉（关节角度、力矩）</li>
+<li>语义理解需深度推理（慢，1-10Hz 已足够，子任务持续数秒）</li>
+<li>物理控制需快速响应（快，200Hz+ 是人形稳定控制基本要求）</li>
+<li>单一模型无法同时满足两种时间尺度</li>
 </ul>`,
     advantage: '双系统认知架构',
     actionType: '扩散连续（DiT）',
-    controlHz: '30Hz (System 1)',
-    openSource: '是',
+    controlHz: '200Hz (S1)',
+    openSource: '部分',
     extraMechanism: 'VLM + DiT 异步双系统',
     quiz: {
-      q: 'GR00T N1 为什么采用双系统架构而非单一端到端模型？',
+      q: 'GR00T N1 为什么 System 2 运行于低频（1-10Hz）而 System 1 运行于高频（200Hz）？',
       options: [
-        'A. 减少参数量',
-        'B. 语义理解（慢）和物理控制（快）时间尺度不同，需要频率匹配',
-        'C. 增加模型复杂度以提升性能',
-        'D. 降低数据需求'
+        'A. System 2 参数量更大所以更慢',
+        'B. 语义推理变化慢（子任务持续数秒），物理控制需快速响应（平衡、碰撞避免），两者时间尺度不同',
+        'C. 降低通信开销',
+        'D. 减少 GPU 占用'
       ],
       answer: 1,
-      explain: '复杂任务需要同时进行高层推理（"先拿杯子再倒水"）和低层控制（关节轨迹），单一模型难以兼顾。语义理解需要深度推理（慢，1-5Hz），物理控制需要实时响应（快，30Hz），双系统通过异步通信匹配不同频率需求。'
+      explain: 'System 2 负责任务分解（"先收餐盘→再擦桌子"），决策变化慢，10Hz 已足够。System 1 负责关节力矩输出，需快速响应环境变化（物体滑动、外力干扰）和维持平衡，200Hz 是人形稳定控制的基本要求。'
     },
     compareWith: {
       params: '~2B',
       action_repr: '扩散连续（DiT）',
       vision_encoder: 'Cosmos-Reason VLM',
       language_model: 'VLM 内置',
-      control_freq: '30Hz',
+      control_freq: '200Hz (S1)',
       core_innovation: '认知双系统：VLM 规划 + DiT 执行',
       known_issues: '双模型协调复杂'
     }
   },
   {
-    id: 'spatialvla', num: 10, name: 'SpatialVLA', fullName: '空间增强 VLA (SpatialVLA)',
-    year: '2025.01', org: 'THU / Shanghai AI Lab', parent: 'OpenVLA',
-    paperUrl: 'https://github.com/SpatialVLA/SpatialVLA',
-    graphCategory: 'autoregressive',
-    route: '自回归',
-    motivation: '通过 Ego3D 位置编码注入空间上下文，增强 3D 操作精度',
-    summary: 'SpatialVLA 通过 Ego3D 位置编码将 3D 空间信息显式注入 VLA 模型，利用深度图和相机参数构建自我中心空间表示，在复杂 3D 环境中显著提升操作精度，同时保持与 VLM Transformer 架构的兼容性。',
-    keyPoints: [
-      '约 3B 参数，PaliGemma2 骨干',
-      'Ego3D 位置编码：显式建模相机-物体-机器人空间关系',
-      '融合 RGB + 深度图 + 相机内外参 → 3D-aware 视觉 Token',
-      '自我中心空间表示，天然适合操作任务',
-      '控制频率约 15Hz'
-    ],
-    detail: `<h4>Ego3D 位置编码</h4>
-<p>传统 VLA 将图像作为扁平 Token 序列输入，丢失了 3D 空间信息。SpatialVLA 引入自我中心 3D 位置编码：</p>
-<div class="formula-box">
-$$PE_{3D}(x, y, z) = [\\sin(\\omega_x x),\\, \\cos(\\omega_x x),\\, \\sin(\\omega_y y),\\, \\cos(\\omega_y y),\\, \\sin(\\omega_z z),\\, \\cos(\\omega_z z)]$$
-</div>
-<p>其中 \\((x, y, z)\\) 为相对于机器人基座的 3D 坐标。</p>
-
-<h4>空间上下文注入流程</h4>
-<ol>
-<li>RGB 图像 → 2D 视觉特征</li>
-<li>深度图像 → 3D 点云</li>
-<li>相机内外参 → Ego3D 编码</li>
-<li>融合生成 3D-aware 视觉 Token</li>
-<li>输入 PaliGemma2 骨干进行自回归解码</li>
-</ol>
-
-<h4>与传统方法对比</h4>
-<ul>
-<li><strong>传统 VLA</strong>：2D 隐式空间感知，不使用深度，计算开销低</li>
-<li><strong>3D-VLA</strong>：3D 体素化空间感知，计算开销高</li>
-<li><strong>SpatialVLA</strong>：Ego3D 编码轻量融合，计算开销中等</li>
-</ul>
-<p>Ego3D 编码方式与 Transformer 位置编码机制一致，可无缝集成，无需 3D 卷积或点云网络。</p>`,
-    advantage: 'Ego3D 空间感知增强',
-    actionType: '自回归（连续/离散）',
-    controlHz: '15Hz',
-    openSource: '是',
-    extraMechanism: 'Ego3D PE + PaliGemma2',
-    quiz: {
-      q: 'SpatialVLA 的 Ego3D 编码相比直接使用深度图的优势是什么？',
-      options: [
-        'A. 不需要深度信息',
-        'B. 自我中心表示天然适合操作，轻量编码方式与 Transformer 兼容',
-        'C. 精度更高',
-        'D. 推理速度更快'
-      ],
-      answer: 1,
-      explain: 'Ego3D 编码将空间坐标转换为相对于机器人基座的表示（自我中心），天然适合操作任务。它仅通过位置编码注入空间信息，无需 3D 卷积或点云网络，与 Transformer 架构无缝集成。'
-    },
-    compareWith: {
-      params: '~3B',
-      action_repr: '自回归',
-      vision_encoder: 'PaliGemma2 + Ego3D',
-      language_model: 'PaliGemma2 内置',
-      control_freq: '15Hz',
-      core_innovation: 'Ego3D 位置编码增强空间感知',
-      known_issues: '需要深度传感器'
-    }
-  },
-  {
-    id: 'hybridvla', num: 11, name: 'HybridVLA', fullName: '混合范式 VLA (HybridVLA)',
+    id: 'hybridvla', num: 12, name: 'HybridVLA', fullName: '混合范式 VLA（序列级融合）',
     year: '2025.03', org: 'ByteDance / PKU', parent: 'OpenVLA / Diffusion Policy',
     paperUrl: 'https://arxiv.org/abs/2503.10631',
     graphCategory: 'hybrid',
     route: '混合',
-    motivation: '在单一 LLM 中统一自回归推理与扩散动作生成',
-    summary: 'HybridVLA 创新性地通过 &lt;BOD&gt;/&lt;EOD&gt; 标记在单一 Llama 2 模型中桥接自回归推理与扩散动作生成，实现语义理解用自回归、动作生成用扩散的范式融合，兼具语义理解力与动作平滑性。',
+    motivation: '在单一 LLM 中统一自回归推理与扩散动作生成，兼具语义理解力和动作平滑性',
+    summary: 'HybridVLA 创新性地通过 &lt;BOD&gt;/&lt;EOD&gt; 特殊标记在单一 Llama 2 模型内桥接自回归推理与扩散动作生成——语义理解用自回归（擅长推理），动作生成用扩散（擅长连续控制），通过门控机制动态融合。',
     keyPoints: [
-      '7B 参数，Llama 2 骨干',
-      '核心创新：\\(\\langle \\text{BOD} \\rangle\\) / \\(\\langle \\text{EOD} \\rangle\\) 标记桥接自回归与扩散',
+      '7B 参数，Llama 2 骨干，序列级范式融合',
+      '\\(\\langle \\text{BOD} \\rangle\\) / \\(\\langle \\text{EOD} \\rangle\\) 标记桥接自回归与扩散模式',
       '语义推理用自回归，动作生成用扩散',
-      '门控融合：\\(a_{\\text{final}} = g \\cdot a_{\\text{discrete}} + (1-g) \\cdot a_{\\text{diffusion}}\\)',
-      '控制频率约 9Hz，兼具语义与动作优势'
+      '门控融合：\\(a_{final} = g \\cdot a_{discrete} + (1-g) \\cdot a_{diffusion}\\)',
+      '控制频率约 9Hz，兼具语义理解力与动作平滑性'
     ],
     detail: `<h4>桥接机制</h4>
-<p>在自回归序列中嵌入特殊标记实现范式切换：</p>
 <ol>
-<li>输入：[图像Token] [语言指令]</li>
+<li>输入：[图像 Token] [语言指令]</li>
 <li>自回归生成：语义 Token → \\(\\langle \\text{BOD} \\rangle\\)</li>
 <li>切换至扩散模式：扩散头生成连续动作序列</li>
 <li>扩散完成：\\(\\langle \\text{EOD} \\rangle\\)</li>
@@ -692,11 +782,10 @@ $$PE_{3D}(x, y, z) = [\\sin(\\omega_x x),\\, \\cos(\\omega_x x),\\, \\sin(\\omeg
 </ol>
 
 <h4>门控融合机制</h4>
-<p>通过可学习的门控融合离散 Token 预测与连续扩散输出：</p>
 <div class="formula-box">
-$$a_{\\text{final}} = g \\cdot a_{\\text{discrete}} + (1-g) \\cdot a_{\\text{diffusion}}$$
+$$a_{final} = g \\cdot a_{discrete} + (1-g) \\cdot a_{diffusion}$$
 </div>
-<p>其中门控系数 \\(g = \\sigma(W_g \\cdot h_{\\langle \\text{BOD} \\rangle})\\)，基于 \\(\\langle \\text{BOD} \\rangle\\) 位置的隐状态学习。</p>
+<p>其中 \\(g = \\sigma(W_g \\cdot h_{\\langle \\text{BOD} \\rangle})\\)，基于 \\(\\langle \\text{BOD} \\rangle\\) 位置的隐状态学习。</p>
 
 <h4>训练流程</h4>
 <ol>
@@ -707,9 +796,9 @@ $$a_{\\text{final}} = g \\cdot a_{\\text{discrete}} + (1-g) \\cdot a_{\\text{dif
 
 <h4>范式融合的意义</h4>
 <ul>
-<li>自回归擅长语义理解和推理 → 理解复杂指令</li>
-<li>扩散擅长连续动作生成 → 平滑精确的物理操作</li>
-<li>\\(\\langle \\text{BOD} \\rangle\\) / \\(\\langle \\text{EOD} \\rangle\\) 实现同一前向传递中利用两种范式的优势</li>
+<li>自回归擅长语义推理 → 理解复杂指令</li>
+<li>扩散擅长连续动作生成 → 平滑精确操作</li>
+<li>BOD/EOD 实现同一前向传递中利用两种范式优势</li>
 </ul>`,
     advantage: '自回归 + 扩散范式融合',
     actionType: '混合（离散+连续）',
@@ -717,7 +806,7 @@ $$a_{\\text{final}} = g \\cdot a_{\\text{discrete}} + (1-g) \\cdot a_{\\text{dif
     openSource: '是',
     extraMechanism: 'BOD/EOD 桥接 + 门控融合',
     quiz: {
-      q: 'HybridVLA 使用 &lt;BOD&gt;/&lt;EOD&gt; 标记的目的是？',
+      q: 'HybridVLA 使用 &lt;BOD&gt;/&lt;EOD&gt; 标记的目的是什么？',
       options: [
         'A. 增加模型参数量',
         'B. 在同一序列中无缝切换自回归与扩散两种生成模式',
@@ -725,7 +814,7 @@ $$a_{\\text{final}} = g \\cdot a_{\\text{discrete}} + (1-g) \\cdot a_{\\text{dif
         'D. 支持多语言输入'
       ],
       answer: 1,
-      explain: '&lt;BOD&gt;/&lt;EOD&gt; 是特殊标记，允许模型在自回归生成语义 Token 后，通过 &lt;BOD&gt; 信号切换至扩散模式生成连续动作，再通过 &lt;EOD&gt; 返回自回归模式。这实现了在单一前向传递中同时利用两种范式的优势。'
+      explain: 'BOD/EOD 允许模型在自回归生成语义 Token 后通过 BOD 切换至扩散模式生成连续动作，再通过 EOD 返回自回归。实现了在单一前向传递中同时利用两种范式的优势。'
     },
     compareWith: {
       params: '7B',
@@ -739,72 +828,100 @@ $$a_{\\text{final}} = g \\cdot a_{\\text{discrete}} + (1-g) \\cdot a_{\\text{dif
   }
 ];
 
+
+// ================ TIMELINE-ONLY ENTRIES ================
+// Models shown only in timeline, not in detailed algorithm section
+const TIMELINE_EXTRAS = [
+  { id: 'rtx',        name: 'RT-X',              year: '2023.10', org: 'Open X-Embodiment', route: '自回归',     parent: 'RT-2',             summary: '22 种机器人跨形态训练，建立 1.1M 轨迹的 OXE 数据集标准', paperUrl: 'https://arxiv.org/abs/2310.08864', graphCategory: 'autoregressive' },
+  { id: 'roboflamingo', name: 'RoboFlamingo',     year: '2023.11', org: 'ByteDance/清华',    route: '自回归',     parent: 'RT-2',             summary: '基于 OpenFlamingo，CALVIN Benchmark SOTA', paperUrl: 'https://arxiv.org/abs/2311.01378', graphCategory: 'autoregressive' },
+  { id: 'gr1',        name: 'GR-1',              year: '2023.12', org: 'ByteDance',         route: '视频预训练', parent: '—',                summary: 'GPT 式视频生成预训练，Ego4D 预训练后 CALVIN 94.9%', paperUrl: 'https://arxiv.org/abs/2312.13139', graphCategory: 'video' },
+  { id: '3dda',       name: '3D Diffuser Actor',  year: '2024.02', org: 'CMU',               route: '扩散',       parent: 'Diffusion Policy', summary: '3D 场景表征 + 扩散策略，RLBench SOTA 提升 16.3%', paperUrl: 'https://arxiv.org/abs/2402.10885', graphCategory: 'diffusion' },
+  { id: '3ddp',       name: '3D Diffusion Policy', year: '2024.03', org: '上海交大',          route: '扩散',       parent: 'Diffusion Policy', summary: '点云稀疏编码，72 任务仅需 10 个 Demo', paperUrl: 'https://arxiv.org/abs/2403.05610', graphCategory: 'diffusion' },
+  { id: 'llarva',     name: 'LLARVA',             year: '2024.06', org: 'Berkeley',          route: '自回归',     parent: 'OpenVLA',          summary: '视觉轨迹中间表征，8.5M 图像预训练', paperUrl: 'https://arxiv.org/abs/2406.11815', graphCategory: 'autoregressive' },
+  { id: 'tinyvla',    name: 'TinyVLA',            year: '2024.09', org: 'Midea/华东师大',    route: '自回归',     parent: 'OpenVLA',          summary: '轻量高速 VLA，消除大规模预训练依赖', paperUrl: 'https://arxiv.org/abs/2409.12514', graphCategory: 'autoregressive' },
+  { id: 'gr2',        name: 'GR-2',              year: '2024.10', org: 'ByteDance',         route: '视频预训练', parent: 'GR-1',             summary: '38M 视频预训练，100+ 任务 97.7% 成功率', paperUrl: 'https://arxiv.org/abs/2410.06158', graphCategory: 'video' },
+  { id: 'dexvla',     name: 'DexVLA',             year: '2025.02', org: 'Midea/华东师大',    route: '扩散',       parent: 'RDT-1B',           summary: '1B 参数扩散专家，跨形态灵巧手操作', paperUrl: 'https://arxiv.org/abs/2502.02766', graphCategory: 'diffusion' },
+  { id: 'helix',      name: 'Helix',              year: '2025.02', org: 'Figure AI',         route: '双系统',     parent: '—',                summary: '首个全身 VLA，System 1 运行于 200Hz 实时控制', paperUrl: 'https://figure.ai/news/helix', graphCategory: 'dual' },
+  { id: 'gemini',     name: 'Gemini Robotics',    year: '2025.03', org: 'Google DeepMind',   route: '双系统',     parent: 'GR00T N1',         summary: '基于 Gemini 2.0，50-100 个 Demo 快速适配新任务', paperUrl: 'https://arxiv.org/abs/2503.20020', graphCategory: 'dual' },
+  { id: 'pi05',       name: 'π0.5',              year: '2025.04', org: 'Physical Intelligence', route: '流匹配', parent: 'π0',               summary: '开放世界泛化，家庭环境零样本部署', paperUrl: 'https://arxiv.org/abs/2504.16054', graphCategory: 'flow' },
+  { id: 'univla_od',  name: 'UniVLA (ODL)',        year: '2025.05', org: 'OpenDriveLab',      route: '自回归',     parent: 'OpenVLA',          summary: '任务中心潜在动作，1/20 计算量超越 OpenVLA', paperUrl: 'https://arxiv.org/abs/2505.01870', graphCategory: 'autoregressive' },
+  { id: 'univla_baai', name: 'UniVLA (BAAI)',      year: '2025.06', org: 'BAAI/CASIA',        route: '自回归',     parent: 'OpenVLA',          summary: '原生多模态统一 Token，LIBERO 95.5%', paperUrl: 'https://arxiv.org/abs/2506.07936', graphCategory: 'autoregressive' },
+  { id: 'lingbot',    name: 'LingBot-VLA',        year: '2026.01', org: '字节/清华',         route: '自回归',     parent: 'OpenVLA',          summary: '20K 小时数据，100 任务跨平台验证', paperUrl: 'https://arxiv.org/abs/2601.15032', graphCategory: 'autoregressive' },
+  { id: 'abotm0',     name: 'ABot-M0',            year: '2026.02', org: 'Alibaba',           route: '流匹配',     parent: 'π0.5',             summary: '动作流形学习 (AML)，6M 轨迹预训练', paperUrl: 'https://huggingface.co/papers/2602.11236', graphCategory: 'flow' },
+  { id: 'gen1',       name: 'GEN-1',              year: '2026.04', org: 'Generalist AI',     route: '混合',       parent: 'HybridVLA',        summary: '99% 任务成功率，1 小时数据微调新任务', paperUrl: 'https://generalistai.com/blog/apr-02-2026-GEN-1', graphCategory: 'hybrid' },
+];
+
+
 // ================ PAIRWISE COMPARISON DATA ================
 const PAIR_COMPARISONS = {
   'rt2-openvla': {
     title: 'RT-2 vs OpenVLA（闭源 vs 开源自回归）',
     dims: [
-      ['参数规模', '55B', '7B'],
+      ['参数规模', '55B', '7.6B'],
       ['开源情况', '❌ 闭源', '✅ 完全开源'],
-      ['视觉编码', 'PaLI-X 内置', 'DINOv2 + SigLIP 双编码器'],
-      ['语言骨干', 'PaLM-E', 'Llama 2'],
-      ['微调方式', '全参数（需大量资源）', 'LoRA（1×A100 即可）']
+      ['视觉编码', 'PaLI-X 内置 ViT', 'DINOv2 + SigLIP 双编码器'],
+      ['语言骨干', 'PaLM-E', 'Llama-2 7B'],
+      ['微调方式', '全参数（大量资源）', 'LoRA（1.4%，1×A100 即可）'],
+      ['训练数据', 'Google 内部数据', 'Open X-Embodiment (970K)']
     ],
-    analysis: 'RT-2 追求极致语义泛化（55B），OpenVLA 强调可及性（7B + LoRA）。OpenVLA 在多项基准上达到或超越 RT-2-X，证明了开源模型的竞争力。'
+    analysis: 'RT-2 追求极致语义泛化（55B VLM），但闭源不可复现。OpenVLA 以 1/7 参数量和开源数据超越 RT-2-X 16.5%，证明了开源+高效微调路线的竞争力，成为学术界和工业界的标杆。'
+  },
+  'diffpolicy-pi0': {
+    title: 'Diffusion Policy vs π0（扩散 vs 流匹配）',
+    dims: [
+      ['生成范式', '随机 SDE（DDPM/DDIM）', '确定性 ODE（流匹配）'],
+      ['采样路径', '曲线（需纠偏）', '直线（最短路径）'],
+      ['推理步数', '10-50 步', '1-10 步'],
+      ['控制频率', '10-30Hz', '50Hz+'],
+      ['VLM 集成', '通用条件注入', '专用 Action Expert 分离'],
+      ['引用量', '2700+', '310+']
+    ],
+    analysis: 'Diffusion Policy 使用随机扩散（SDE），生态成熟（引用 2700+），但多步去噪延迟高。π0 使用确定性流匹配（ODE），直线路径更短，1-10 步采样满足 50Hz 高频控制。前者适合对延迟不敏感的任务，后者适合灵巧操作和动态场景。'
   },
   'diffpolicy-act': {
     title: 'Diffusion Policy vs ACT（扩散 vs CVAE）',
     dims: [
-      ['生成机制', '迭代去噪', '一次性解码'],
-      ['推理步数', '10-50 步', '1 步'],
-      ['多模态处理', '天然支持', '通过 CVAE 隐变量'],
-      ['控制频率', '10-20Hz', '50Hz'],
-      ['训练稳定性', '需调噪声调度', '相对稳定']
+      ['生成机制', '迭代去噪（10-50 步）', '一次性解码'],
+      ['多模态处理', '天然支持（扩散过程）', '通过 CVAE 隐变量 z'],
+      ['控制频率', '10-30Hz', '50Hz'],
+      ['数据效率', '中等（100+ 演示）', '极高（50 个演示）'],
+      ['训练稳定性', '需调噪声调度', '相对稳定（需调 β）']
     ],
-    analysis: 'Diffusion Policy 从生成模型角度建模动作分布，天然适合多峰分布；ACT 从序列预测角度处理，通过动作分块减少累积误差。前者表达能力更强但延迟更高，后者更快但对数据质量要求更高。'
+    analysis: 'ACT 从序列预测角度处理，动作分块减少累积误差，50 个演示即可达高成功率，适合数据稀缺的精细双臂操作。Diffusion Policy 从生成模型角度建模，表达力更强但数据需求更多且延迟更高，适合任务多样的通用场景。'
   },
-  'pi0-diffpolicy': {
-    title: 'π0 vs Diffusion Policy（流匹配 vs 扩散）',
+  'openvla-smolvla': {
+    title: 'OpenVLA vs SmolVLA（大模型 vs 轻量化）',
     dims: [
-      ['生成范式', '流匹配（ODE）', '扩散（SDE→ODE 近似）'],
-      ['采样路径', '直线', '曲线'],
-      ['推理步数', '1-10 步', '10-50 步'],
-      ['控制频率', '50Hz', '10-20Hz'],
-      ['VLM 集成', '专用 Action Expert', '通用条件注入']
+      ['参数规模', '7.6B', '450M（1/17）'],
+      ['部署平台', '高端 GPU', 'CPU 可行'],
+      ['视觉 Token 数', '256', '64（压缩 4 倍）'],
+      ['性能', '基准（100%）', '~90%'],
+      ['训练成本', '64×A100，2 周', '单 GPU，数天'],
+      ['推理速度', '较慢', '快（+ 异步 30%↑）']
     ],
-    analysis: '流匹配学习确定性向量场，从噪声到动作走"最短路径"；扩散模型学习随机去噪过程，路径更曲折。π0 适合高频控制灵巧任务，Diffusion Policy 适合对延迟不敏感的标准操作。'
-  },
-  'openvla-pi0': {
-    title: 'OpenVLA vs π0（自回归 vs 流匹配）',
-    dims: [
-      ['技术路线', '自回归 Token', '流匹配连续'],
-      ['参数规模', '7B', '3.3B'],
-      ['语义理解', '强（继承 LLM）', '中（Action Expert 独立）'],
-      ['动作精度', '受离散化限制', '高（连续输出）'],
-      ['控制频率', '10Hz', '50Hz']
-    ],
-    analysis: 'OpenVLA 最大化利用 LLM 语言理解能力，适合语义复杂但精度要求适中的任务；π0 将语义与动作分离各自优化，适合需要精细连续控制的灵巧任务。'
+    analysis: 'OpenVLA 追求性能最优，需高端硬件。SmolVLA 通过层跳跃+Token 压缩实现 17 倍参数压缩，保持 90% 性能，民主化 VLA 部署到消费级设备。前者适合研究机构，后者适合边缘设备和教育场景。'
   },
   'grootn1-hybridvla': {
     title: 'GR00T N1 vs HybridVLA（双系统 vs 混合范式）',
     dims: [
       ['融合方式', '模块级分离（两个模型）', '序列级融合（单一模型）'],
-      ['通信方式', '异步消息队列', 'BOD/EOD 标记'],
-      ['控制频率', '30Hz (System 1)', '9Hz'],
+      ['通信机制', '异步消息队列', 'BOD/EOD 标记切换'],
+      ['控制频率', '200Hz (System 1)', '9Hz'],
       ['部署复杂度', '较高（双模型协调）', '较低（单一前向传递）'],
-      ['目标平台', '人形机器人', '通用操作']
+      ['目标平台', '人形机器人', '通用操作机器人']
     ],
-    analysis: 'GR00T N1 借鉴认知科学双系统理论，物理分离规划与执行，适合人形机器人全身控制；HybridVLA 追求架构统一，在单一模型内实现范式融合，适合简洁部署。'
+    analysis: 'GR00T N1 物理分离规划与执行，200Hz 满足人形稳定控制需求，但双模型协调复杂。HybridVLA 在单一模型内通过 BOD/EOD 标记实现范式融合，部署更简洁，适合通用操作。两者代表了范式统一的两个方向——模块级 vs 序列级。'
   },
   'octo-rdt1b': {
-    title: 'Octo vs RDT-1B（轻量 vs 重量扩散）',
+    title: 'Octo vs RDT-1B（轻量 vs 重量级扩散）',
     dims: [
       ['参数规模', '93M', '1.2B'],
       ['目标场景', '通用单臂操作', '双臂精密协作'],
       ['条件注入', 'Cross-Attention', '交替条件注入'],
-      ['微调成本', '低（单卡可训）', '中（需多卡）'],
-      ['动作空间', '通用', '物理可解释统一空间']
+      ['微调成本', '低（单卡，<1h）', '中（多卡，数小时）'],
+      ['动作空间', '通用', '物理可解释统一空间'],
+      ['预训练数据', '800K 轨迹', '46 个数据集']
     ],
-    analysis: 'Octo 追求轻量化和通用性，适合资源受限场景和快速实验；RDT-1B 追求双臂操作极致性能，引入专用设计。前者部署成本低但性能天花板有限，后者性能强但需更多计算资源。'
+    analysis: 'Octo 追求轻量化和快速微调，93M 参数单卡可训，适合快速原型验证和资源受限部署。RDT-1B 通过 1.2B DiT 和统一动作空间实现更强跨形态泛化，尤其擅长双臂协作。前者部署成本低但性能天花板有限，后者性能强但需更多算力。'
   }
 };

@@ -15,6 +15,40 @@
 .page-hero-desc { color: var(--text-secondary); font-size: 1rem; max-width: 65ch; margin-bottom: 18px; }
 .meta-row { display: flex; flex-wrap: wrap; gap: 10px; }
 
+/* ============ FIELD OVERVIEW ============ */
+.field-overview {
+  margin: 32px 0 8px;
+  padding: 28px 32px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.field-overview-title {
+  font-size: 1.2rem; font-weight: 800; color: var(--text);
+  margin-bottom: 20px; display: flex; align-items: center; gap: 6px;
+}
+.field-overview-section { margin-bottom: 22px; }
+.field-overview-section:last-child { margin-bottom: 0; }
+.field-overview-section h3 {
+  font-size: 1.02rem; font-weight: 700; color: var(--accent);
+  margin-bottom: 10px; padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.field-overview-section p {
+  font-size: 0.92rem; color: var(--text-secondary);
+  line-height: 1.85; margin-bottom: 10px; text-align: justify;
+}
+.field-overview-section ul {
+  padding-left: 20px; margin-bottom: 10px;
+}
+.field-overview-section li {
+  font-size: 0.92rem; color: var(--text-secondary);
+  line-height: 1.85; margin-bottom: 8px;
+}
+.field-overview-section li strong { color: var(--text); }
+.field-overview-section p strong { color: var(--text); }
+
 /* Tab Navigation */
 .tab-nav {
   position: sticky; top: 56px; z-index: 90;
@@ -279,6 +313,48 @@
   </div>
 </div>
 
+<!-- ==================== 领域综述 ==================== -->
+<div class="shell-narrow">
+  <div class="field-overview">
+    <h2 class="field-overview-title">📌 领域综述</h2>
+
+    <div class="field-overview-section">
+      <h3>一、从 RLHF 到 RLVR：大模型强化学习的范式演进</h3>
+      <p>强化学习（RL）在大语言模型（LLM）训练中的应用经历了三个关键阶段。<strong>第一阶段（2017–2022）</strong>以 OpenAI 的 PPO 算法为核心，确立了 RLHF（Reinforcement Learning from Human Feedback）的标准流程：训练奖励模型 → Rollout 生成 → 优势估计 → 策略优化。PPO 凭借裁剪目标函数实现了稳定的策略更新，但需要维护 4 个模型（Policy、Value、Reward、Reference），资源开销巨大。<strong>第二阶段（2023）</strong>以 DPO 为代表，提出绕过奖励建模的离线偏好优化方法，将 4 模型简化为 2 模型，显著降低了训练门槛，但依赖离线数据质量，缺乏在线探索能力。</p>
+      <p><strong>第三阶段（2024 至今）</strong>由 DeepSeek 提出的 GRPO 引领，标志着从 RLHF 向 RLVR（Reinforcement Learning with Verifiable Rewards）的范式转变。GRPO 的核心创新是移除 Value Model，用组内采样的相对奖励估计优势函数，配合可验证的规则型奖励（如数学题答案是否正确），实现了大模型推理能力的显著提升。这一范式在 DeepSeek R1 的成功中得到了充分验证。</p>
+    </div>
+
+    <div class="field-overview-section">
+      <h3>二、后 GRPO 时代的挑战与解决方案</h3>
+      <p>GRPO 虽然简化了 PPO 的流程，但自身也暴露出一系列系统性问题，催生了多个改进方向：</p>
+      <ul>
+        <li><strong>训练稳定性</strong>：GRPO 存在熵坍塌（策略过度确定）、梯度消失（全对/全错样本无梯度）和截断样本噪声（被截断回答错误惩罚有效推理）三大问题。DAPO（ByteDance, 2025.03）通过 Clip-Higher 不对称截断、动态采样和 Token-Level 损失系统性地解决了这些问题。</li>
+        <li><strong>优势估计偏差</strong>：Dr.GRPO 发现 GRPO 的长度归一化和标准差归一化分别引入了响应长度偏差和问题难度偏差，提出直接移除这两个归一化项。GPG 进一步发现全对/全错样本在 batch 分母中占位导致有效梯度被稀释，引入 AGE 因子进行校正。两者对于标准差归一化是否应该保留存在争议。</li>
+        <li><strong>截断机制缺陷</strong>：CISPO（MiniMax, 2025.06）指出 PPO/GRPO 的硬截断会丢弃反思性 Token（如 "Wait"、"However"）的梯度，这些 Token 恰恰是推理路径的关键分叉点。CISPO 基于 REINFORCE 框架保留 \(\log \pi\) 项，使被截断 Token 仍有梯度贡献。</li>
+        <li><strong>长度控制</strong>：GFPO（Microsoft, 2025.08）发现模型为获取正确奖励会生成冗长无效的推理链（72% 的 AIME25 题目中，较长回答更容易错误），提出拒绝采样策略，筛选简洁正确的子集进行训练。</li>
+      </ul>
+    </div>
+
+    <div class="field-overview-section">
+      <h3>三、粒度对齐与架构适配：走向更精细的优化</h3>
+      <p>随着大模型架构的多样化（尤其是 Mixture-of-Experts 的普及），RL 算法也开始面向特定架构进行适配。GSPO 指出 GRPO 的 Token-Level 重要性采样与 Sequence-Level 奖励存在粒度不对齐，在 MoE 架构中尤为严重（新旧策略可能激活不同专家），提出统一为 Sequence-Level 重要性采样。SAPO（Alibaba/Qwen, 2025.11）用 Sigmoid 软衰减函数替代硬截断，配合非对称温度设计实现更平滑的策略更新。GMPO 则用几何平均替代算术平均来聚合 Token 级信号，降低异常值对策略更新的影响。</p>
+      <p>此外，GDPO（NVIDIA/HKUST, 2026.01）关注多奖励场景，发现 GRPO 先加和再归一化的方式会导致优势值分辨率下降和奖励崩溃，提出先归一化再加和的解耦方案。</p>
+    </div>
+
+    <div class="field-overview-section">
+      <h3>四、发展趋势与未来方向</h3>
+      <p>纵观 RLVR 领域的发展脉络，可以清晰地看到以下趋势：</p>
+      <ul>
+        <li><strong>从复杂到简洁</strong>：PPO（4 模型 4 流程）→ GRPO（3 模型，移除 Value Model）→ DPO（2 模型，离线优化），训练流程持续简化。</li>
+        <li><strong>从通用到精细</strong>：早期算法关注通用框架设计，后期算法（CISPO、GFPO、GSPO）开始解决特定场景下的细粒度问题。</li>
+        <li><strong>从硬约束到软约束</strong>：硬截断（PPO、GRPO）→ 不对称截断（DAPO）→ 软衰减（SAPO），约束方式逐步精细化。</li>
+        <li><strong>面向架构适配</strong>：从架构无关（PPO、GRPO）到面向 MoE 优化（GSPO），RL 算法开始与模型架构深度耦合。</li>
+      </ul>
+      <p>未来的关键挑战包括：(1) 如何在可验证奖励稀缺的领域（如创意写作、开放对话）中应用 RLVR；(2) 如何设计与不断增长的模型规模（千亿参数级）高效匹配的 RL 训练方案；(3) 如何将 RLVR 与其他训练范式（如自我博弈、宪法 AI）有机结合，形成更完善的对齐方案。</p>
+    </div>
+  </div>
+</div>
+
 <!-- Tab Navigation -->
 <div class="tab-nav">
   <div class="shell-narrow">
@@ -296,7 +372,7 @@
 <!-- ==================== TAB 0: TIMELINE ==================== -->
 <div class="tab-panel active" id="tab-timeline">
   <h2 class="section-title mb-4">算法演化时间线</h2>
-  <p class="section-desc">按提出时间排列，标注机构、论文链接和继承关系。点击卡片跳转到算法详解。</p>
+  <p class="section-desc">从 2017 年 PPO 奠基 RLHF 到 2026 年 GDPO 解耦多奖励归一化，大模型强化学习在不到十年间经历了从通用框架到精细优化的完整演变。下方按各算法的提出时间排列，标注机构、论文链接和继承关系。每个节点代表一项核心改进——你可以清晰地看到 GRPO 如何成为"后 PPO 时代"的技术中枢，以及后续算法如何从不同维度（稳定性、偏差修正、截断机制、长度控制、架构适配、多奖励场景）系统性地解决其遗留问题。点击卡片可跳转到算法详解。</p>
   <div class="timeline" id="timeline-container">
     <!-- rendered by JS -->
   </div>
@@ -305,7 +381,7 @@
 <!-- ==================== TAB 1: KNOWLEDGE GRAPH ==================== -->
 <div class="tab-panel" id="tab-graph">
   <h2 class="section-title mb-4">算法演化知识图谱</h2>
-  <p class="section-desc">网络结构展示 12 个 RL 算法的继承与改进关系。拖拽节点可调整布局，点击节点跳转至算法详解。</p>
+  <p class="section-desc">以知识网络结构展示 12 个 RL 算法之间的继承与改进关系。PPO 和 DPO 构成奠基层（绿色），GRPO、DAPO、Dr.GRPO、GPG 构成核心改进链（蓝色），GMPO、CISPO、GFPO、GDPO 面向特定问题进行特化优化（橙色），GSPO、SAPO 专注于架构适配（青色）。箭头上的标注概括了每次演进的核心动机，帮助你快速理解"为什么需要这个改进"。点击节点可跳转至对应算法的详解页面。</p>
   <div id="graph-container">
     <svg id="graph-svg"></svg>
     <div class="graph-legend">
@@ -320,14 +396,14 @@
 <!-- ==================== TAB 2: ALGORITHM DETAILS ==================== -->
 <div class="tab-panel" id="tab-algorithms">
   <h2 class="section-title mb-4">算法详解</h2>
-  <p class="section-desc">点击展开查看每个算法。可切换「核心要点」与「深入细节」模式。切换到「深入细节」后可查看完整算法和练习题。</p>
+  <p class="section-desc">以下按编号逐一介绍 12 个 RL 算法。每个算法提供两种阅读模式：「核心要点」给出一句话动机、概要总结和关键特性列表，适合快速浏览；「深入细节」包含完整的数学推导（目标函数、优势估计、损失函数等）、架构图示和一道练习题，帮助深入理解算法设计背后的直觉与权衡。建议先通过核心要点建立全局认知，再针对感兴趣的算法切换到深入细节模式。</p>
   <div class="algo-list" id="algo-list"></div>
 </div>
 
 <!-- ==================== TAB 3: COMPARISON ==================== -->
 <div class="tab-panel" id="tab-compare">
   <h2 class="section-title mb-4">算法对比总览</h2>
-  <p class="section-desc">横向比较所有算法的核心维度。</p>
+  <p class="section-desc">下表从核心动机、优势估计方法、重要性采样策略、长度处理方式和额外机制五个维度横向对比全部 12 个算法，便于快速定位各算法的技术特征差异。表下方还提供两两对比工具——选择任意两个算法，系统将生成详细的维度级对比和核心差异分析。</p>
   <div class="compare-overview">
     <table class="compare-table">
       <thead>
