@@ -114,18 +114,97 @@
 
 /* ============ ALGORITHM DETAIL TAB ============ */
 .algo-list { display: flex; flex-direction: column; gap: 24px; }
+
+/* Route filter bar */
+.route-filter-bar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 12px;
+  padding: 14px 18px; margin-bottom: 8px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow-sm);
+  position: sticky; top: 112px; z-index: 10;
+}
+.route-filter-label {
+  font-size: 0.85rem; font-weight: 600; color: var(--text);
+  white-space: nowrap;
+}
+.route-filter-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.route-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--bg-surface);
+  color: var(--text-secondary); font-size: 0.8rem; font-weight: 500;
+  cursor: pointer; transition: all 0.18s;
+  font-family: inherit;
+}
+.route-chip:hover { border-color: var(--accent-border); color: var(--accent); }
+.route-chip.active {
+  background: var(--accent); border-color: var(--accent); color: #fff;
+  box-shadow: 0 1px 3px rgba(91,99,211,0.3);
+}
+.route-chip-count {
+  display: inline-grid; place-items: center;
+  min-width: 20px; height: 18px; padding: 0 6px;
+  border-radius: 999px; background: rgba(0,0,0,0.08);
+  font-size: 0.7rem; font-weight: 700;
+}
+.route-chip.active .route-chip-count {
+  background: rgba(255,255,255,0.25); color: #fff;
+}
+/* Route-specific chip colors (when not active) */
+.route-chip.route-chip-autoregressive:not(.active) { color: #5b63d3; border-color: rgba(91,99,211,0.3); }
+.route-chip.route-chip-diffusion:not(.active)      { color: #22a06b; border-color: rgba(34,160,107,0.3); }
+.route-chip.route-chip-flow:not(.active)           { color: #e8820c; border-color: rgba(232,130,12,0.3); }
+.route-chip.route-chip-video:not(.active)          { color: #a855f7; border-color: rgba(168,85,247,0.3); }
+.route-chip.route-chip-dual:not(.active)           { color: #ef4444; border-color: rgba(239,68,68,0.3); }
+.route-chip.route-chip-hybrid:not(.active)         { color: #0891b2; border-color: rgba(8,145,178,0.3); }
+.algo-empty-hint {
+  text-align: center; padding: 48px 20px; color: var(--text-dim);
+  font-size: 0.9rem; background: var(--bg-card);
+  border: 1px dashed var(--border); border-radius: var(--radius);
+}
+
 .algo-block { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm); }
-.algo-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; cursor: pointer; border-bottom: 1px solid transparent; transition: all 0.2s; }
+.algo-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 20px 24px; cursor: pointer; border-bottom: 1px solid transparent; transition: all 0.2s; gap: 12px; }
 .algo-header:hover { background: var(--bg-card-hover); }
 .algo-header.expanded { border-bottom-color: var(--border); }
-.algo-header-left { display: flex; align-items: center; gap: 14px; }
-.algo-num { width: 36px; height: 36px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 800; font-size: 0.85rem; flex-shrink: 0; }
+.algo-header-left { display: flex; align-items: flex-start; gap: 14px; flex: 1; min-width: 0; }
+.algo-header-text { flex: 1; min-width: 0; }
+.algo-num { width: 36px; height: 36px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 800; font-size: 0.85rem; flex-shrink: 0; margin-top: 2px; }
 .algo-header h3 { font-size: 1.1rem; font-weight: 700; color: var(--text); }
 .algo-header .algo-subtitle { font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; }
+
+/* Meta row inside algo-header (org / paper / project / route) */
+.algo-meta-row {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin-top: 10px;
+}
+.algo-meta-row > * {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 9px; border-radius: 999px;
+  font-size: 0.74rem; font-weight: 600;
+  white-space: nowrap;
+}
+.algo-route-badge.route-autoregressive { background: rgba(91,99,211,0.1); color: #5b63d3; }
+.algo-route-badge.route-diffusion      { background: rgba(34,160,107,0.1); color: #22a06b; }
+.algo-route-badge.route-flow           { background: rgba(232,130,12,0.1); color: #e8820c; }
+.algo-route-badge.route-video          { background: rgba(168,85,247,0.1); color: #a855f7; }
+.algo-route-badge.route-dual           { background: rgba(239,68,68,0.1); color: #ef4444; }
+.algo-route-badge.route-hybrid         { background: rgba(8,145,178,0.1); color: #0891b2; }
+.algo-org-badge  { background: var(--purple-soft); color: var(--purple); }
+.algo-year-badge { background: var(--bg-surface); color: var(--text-muted); font-weight: 500; border: 1px solid var(--border); }
+.algo-link-badge {
+  text-decoration: none; transition: all 0.18s;
+  border: 1px solid transparent;
+}
+.algo-link-paper   { background: var(--cyan-soft);   color: var(--cyan); }
+.algo-link-paper:hover   { background: rgba(8,145,178,0.18); }
+.algo-link-project { background: var(--accent-soft); color: var(--accent); }
+.algo-link-project:hover { background: var(--accent-softer); border-color: var(--accent-border); }
+
 .mode-toggle { display: flex; gap: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
 .mode-btn { padding: 6px 14px; font-size: 0.78rem; font-weight: 500; border: none; background: var(--bg-surface); color: var(--text-muted); cursor: pointer; transition: all 0.2s; }
 .mode-btn.active { background: var(--accent); color: #fff; }
-.algo-expand-icon { font-size: 1.2rem; color: var(--text-dim); transition: transform 0.3s; margin-left: 12px; }
+.algo-expand-icon { font-size: 1.2rem; color: var(--text-dim); transition: transform 0.3s; margin-left: 12px; align-self: center; }
 .algo-header.expanded .algo-expand-icon { transform: rotate(180deg); }
 .algo-body { display: none; padding: 24px; }
 .algo-body.show { display: block; }
@@ -197,6 +276,9 @@
   .mode-toggle { display: none; }
   .algo-header { flex-wrap: wrap; gap: 10px; }
   #graph-container { height: 400px; }
+  .route-filter-bar { position: static; padding: 12px; }
+  .route-filter-label { font-size: 0.8rem; }
+  .algo-meta-row > * { font-size: 0.7rem; padding: 2px 7px; }
 }
 </style>
 </head>
@@ -310,7 +392,7 @@
 <!-- ==================== TAB 3: COMPARISON ==================== -->
 <div class="tab-panel" id="tab-compare">
   <h2 class="section-title mb-4">模型对比总览</h2>
-  <p class="section-desc">下表从技术路线、参数规模、动作表示、控制频率、开源状态和核心机制六个维度横向对比全部 12 个核心 VLA 模型。随后的"五大技术路线对比"以⭐评分直观展示自回归、扩散、流匹配、视频预训练、双系统架构在语义理解、动作精度、推理效率等维度的优劣。最下方提供 6 组精心设计的预设两两对比和任意组合自动生成。</p>
+  <p class="section-desc">下表从技术路线、参数规模、动作表示、控制频率、开源状态和核心机制六个维度横向对比 12 个核心 VLA 模型，随后通过五大技术路线⭐评分和两两对比进行更深入分析。</p>
   <div class="compare-overview">
     <table class="compare-table">
       <thead>

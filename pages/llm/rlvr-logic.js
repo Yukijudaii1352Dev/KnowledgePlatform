@@ -129,20 +129,98 @@ function renderTimeline() {
   }).join('');
 }
 
+// ================ PROJECT URLs (external) ================
+// 为核心算法补充官方项目/代码主页链接（若有）
+const PROJECT_URLS = {
+  'ppo':    'https://openai.com/index/openai-baselines-ppo/',
+  'dpo':    'https://github.com/eric-mitchell/direct-preference-optimization',
+  'grpo':   'https://github.com/deepseek-ai/DeepSeek-Math',
+  'dapo':   'https://dapo-sia.github.io/',
+  'drgrpo': 'https://github.com/sail-sg/understand-r1-zero',
+  'gpg':    'https://github.com/AMAP-ML/GPG',
+  'gmpo':   'https://github.com/callsys/GMPO',
+  'cispo':  'https://github.com/MiniMax-AI/MiniMax-M1',
+  'gfpo':   '',
+  'gspo':   'https://qwenlm.github.io/blog/gspo/',
+  'sapo':   '',
+  'gdpo':   ''
+};
+
+// ================ ROUTE FILTER STATE ================
+let currentRouteFilter = 'all';
+
+// RLVR 四大路线（与 CAT_COLORS 一致）
+const ROUTE_FILTERS = [
+  { key: 'all',         label: '全部',     cat: null },
+  { key: 'foundation',  label: '奠基算法', cat: 'foundation' },
+  { key: 'core',        label: '核心改进', cat: 'core' },
+  { key: 'specialized', label: '特化优化', cat: 'specialized' },
+  { key: 'arch',        label: '架构专用', cat: 'arch' }
+];
+
+// 将 graphCategory 映射为中文路线名（用于 meta-row 徽章）
+const ROUTE_LABEL_MAP = {
+  foundation:  '奠基算法',
+  core:        '核心改进',
+  specialized: '特化优化',
+  arch:        '架构专用'
+};
+
 // ================ ALGORITHM DETAIL RENDERING ================
 function renderAlgos() {
   const container = document.getElementById('algo-list');
-  container.innerHTML = ALGOS.map(a => `
-    <div class="algo-block" id="algo-${a.id}">
+
+  // ---- Filter bar ----
+  const counts = {};
+  ROUTE_FILTERS.forEach(f => {
+    counts[f.key] = f.key === 'all'
+      ? ALGOS.length
+      : ALGOS.filter(a => a.graphCategory === f.cat).length;
+  });
+
+  const filterBar = `
+    <div class="route-filter-bar" id="route-filter-bar">
+      <span class="route-filter-label">🔎 按路线筛选：</span>
+      <div class="route-filter-chips">
+        ${ROUTE_FILTERS.filter(f => counts[f.key] > 0 || f.key === 'all').map(f => `
+          <button class="route-chip ${f.cat ? 'route-chip-' + f.cat : ''} ${currentRouteFilter === f.key ? 'active' : ''}"
+                  data-filter="${f.key}"
+                  onclick="filterByRoute('${f.key}')">
+            ${f.label}<span class="route-chip-count">${counts[f.key]}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  // ---- Algorithm blocks ----
+  const blocks = ALGOS.map(a => {
+    const gc = a.graphCategory || 'foundation';
+    const routeLabel = ROUTE_LABEL_MAP[gc] || gc;
+    const paperUrl = a.paperUrl;
+    const projectUrl = PROJECT_URLS[a.id];
+    const metaRow = `
+      <div class="algo-meta-row">
+        <span class="algo-route-badge route-${gc}">${routeLabel}</span>
+        ${a.org ? `<span class="algo-org-badge">🏛️ ${a.org}</span>` : ''}
+        ${a.year ? `<span class="algo-year-badge">📅 ${a.year}</span>` : ''}
+        ${paperUrl ? `<a class="algo-link-badge algo-link-paper" href="${paperUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📄 论文</a>` : ''}
+        ${projectUrl ? `<a class="algo-link-badge algo-link-project" href="${projectUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🔗 项目主页</a>` : ''}
+      </div>
+    `;
+
+    return `
+    <div class="algo-block" id="algo-${a.id}" data-route="${gc}">
       <div class="algo-header" onclick="toggleAlgo(this)">
         <div class="algo-header-left">
           <div class="algo-num">${a.num}</div>
-          <div>
+          <div class="algo-header-text">
             <h3>${a.name}</h3>
             <div class="algo-subtitle">${a.fullName}</div>
+            ${metaRow}
           </div>
         </div>
-        <div style="display:flex;align-items:center;gap:8px">
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
           <div class="mode-toggle" data-algo="${a.id}">
             <button class="mode-btn active" data-mode="key" onclick="event.stopPropagation();switchMode('${a.id}','key')">核心要点</button>
             <button class="mode-btn" data-mode="detail" onclick="event.stopPropagation();switchMode('${a.id}','detail')">深入细节</button>
@@ -155,7 +233,7 @@ function renderAlgos() {
           <div class="key-point"><strong>动机：</strong>${a.motivation}</div>
           <p>${a.summary}</p>
           <h4>核心要点</h4>
-          <ul>${a.keyPoints.map(p => `<li>${p}</li>`).join('')}</ul>
+          <ul>${a.keyPoints.map(p => '<li>' + p + '</li>').join('')}</ul>
         </div>
         <div class="algo-mode-detail" style="display:none">
           ${a.detail}
@@ -163,7 +241,28 @@ function renderAlgos() {
         </div>
       </div>
     </div>
-  `).join('');
+    `;
+  }).join('');
+
+  container.innerHTML = filterBar
+    + '<div id="algo-empty-hint" class="algo-empty-hint" style="display:none">当前筛选下没有匹配的算法</div>'
+    + blocks;
+}
+
+function filterByRoute(key) {
+  currentRouteFilter = key;
+  document.querySelectorAll('.route-chip').forEach(chip => {
+    chip.classList.toggle('active', chip.dataset.filter === key);
+  });
+  const targetCat = ROUTE_FILTERS.find(f => f.key === key).cat;
+  let visibleCount = 0;
+  document.querySelectorAll('.algo-block').forEach(block => {
+    const show = (key === 'all') || (block.dataset.route === targetCat);
+    block.style.display = show ? '' : 'none';
+    if (show) visibleCount++;
+  });
+  const emptyHint = document.getElementById('algo-empty-hint');
+  if (emptyHint) emptyHint.style.display = visibleCount === 0 ? '' : 'none';
 }
 
 function renderQuiz(a) {
@@ -227,6 +326,8 @@ function showAlgo(id) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.querySelector('[data-tab="algorithms"]').classList.add('active');
   document.getElementById('tab-algorithms').classList.add('active');
+  // Reset route filter so the target algo is visible
+  if (typeof currentRouteFilter !== 'undefined' && currentRouteFilter !== 'all') filterByRoute('all');
   setTimeout(() => {
     const el = document.getElementById('algo-' + id);
     if (el) {

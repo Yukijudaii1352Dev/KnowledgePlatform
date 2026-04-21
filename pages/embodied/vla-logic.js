@@ -195,22 +195,92 @@ function renderTimeline() {
   }).join('');
 }
 
+// ================ PROJECT URLs (external) ================
+// 为核心算法补充官方项目/代码主页链接（若有）
+const PROJECT_URLS = {
+  'rt1':        'https://robotics-transformer1.github.io/',
+  'rt2':        'https://robotics-transformer2.github.io/',
+  'diffpolicy': 'https://diffusion-policy.cs.columbia.edu/',
+  'act':        'https://tonyzhaozh.github.io/aloha/',
+  'openvla':    'https://openvla.github.io/',
+  'octo':       'https://octo-models.github.io/',
+  'rdt1b':      'https://rdt-robotics.github.io/rdt-robotics/',
+  '3dda':       'https://3d-diffuser-actor.github.io/',
+  'pi0':        'https://www.physicalintelligence.company/blog/pi0',
+  'pi0fast':    'https://www.physicalintelligence.company/research/fast',
+  'smolvla':    'https://huggingface.co/blog/smolvla',
+  'grootn1':    'https://developer.nvidia.com/isaac/gr00t'
+};
+
+// ================ ROUTE FILTER STATE ================
+let currentRouteFilter = 'all';
+
+const ROUTE_FILTERS = [
+  { key: 'all',            label: '全部',       cat: null,              count: null },
+  { key: 'autoregressive', label: '自回归',     cat: 'autoregressive' },
+  { key: 'diffusion',      label: '扩散策略',   cat: 'diffusion' },
+  { key: 'flow',           label: '流匹配',     cat: 'flow' },
+  { key: 'video',          label: '视频预训练', cat: 'video' },
+  { key: 'dual',           label: '双系统',     cat: 'dual' },
+  { key: 'hybrid',         label: '混合范式',   cat: 'hybrid' }
+];
+
 // ================ ALGORITHM DETAIL RENDERING ================
 function renderAlgos() {
   const container = document.getElementById('algo-list');
-  container.innerHTML = ALGOS.map(a => `
-    <div class="algo-block" id="algo-${a.id}">
+
+  // ---- Filter bar ----
+  const counts = {};
+  ROUTE_FILTERS.forEach(f => {
+    counts[f.key] = f.key === 'all'
+      ? ALGOS.length
+      : ALGOS.filter(a => a.graphCategory === f.cat).length;
+  });
+
+  const filterBar = `
+    <div class="route-filter-bar" id="route-filter-bar">
+      <span class="route-filter-label">🔎 按技术路线筛选：</span>
+      <div class="route-filter-chips">
+        ${ROUTE_FILTERS.filter(f => counts[f.key] > 0 || f.key === 'all').map(f => `
+          <button class="route-chip ${f.cat ? 'route-chip-' + f.cat : ''} ${currentRouteFilter === f.key ? 'active' : ''}"
+                  data-filter="${f.key}"
+                  onclick="filterByRoute('${f.key}')">
+            ${f.label}<span class="route-chip-count">${counts[f.key]}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  // ---- Algorithm blocks ----
+  const blocks = ALGOS.map(a => {
+    const gc = a.graphCategory || 'autoregressive';
+    const paperUrl = a.paperUrl;
+    const projectUrl = PROJECT_URLS[a.id];
+    const metaRow = `
+      <div class="algo-meta-row">
+        <span class="algo-route-badge route-${gc}">${a.route}</span>
+        ${a.org ? `<span class="algo-org-badge">🏛️ ${a.org}</span>` : ''}
+        ${a.year ? `<span class="algo-year-badge">📅 ${a.year}</span>` : ''}
+        ${paperUrl ? `<a class="algo-link-badge algo-link-paper" href="${paperUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📄 论文</a>` : ''}
+        ${projectUrl ? `<a class="algo-link-badge algo-link-project" href="${projectUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🔗 项目主页</a>` : ''}
+      </div>
+    `;
+
+    return `
+    <div class="algo-block" id="algo-${a.id}" data-route="${gc}">
       <div class="algo-header" onclick="toggleAlgo(this)">
         <div class="algo-header-left">
           <div class="algo-num">${a.num}</div>
-          <div>
+          <div class="algo-header-text">
             <h3>${a.name}</h3>
             <div class="algo-subtitle">${a.fullName}</div>
+            ${metaRow}
           </div>
         </div>
-        <div style="display:flex;align-items:center;gap:8px">
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
           <div class="mode-toggle" data-algo="${a.id}">
-            <button class="mode-btn active" data-mode="key" onclick="event.stopPropagation();switchMode('${a.id}','key')">核心要点</button>
+            <button class="mode-btn active" data-mode="key" onclick="event.stopPropagation();switchMode('${a.id}','key')">核心设计</button>
             <button class="mode-btn" data-mode="detail" onclick="event.stopPropagation();switchMode('${a.id}','detail')">深入细节</button>
           </div>
           <span class="algo-expand-icon">▼</span>
@@ -218,10 +288,12 @@ function renderAlgos() {
       </div>
       <div class="algo-body" data-algo="${a.id}">
         <div class="algo-mode-key">
+          ${a.coreDesign ? a.coreDesign : `
           <div class="key-point"><strong>动机：</strong>${a.motivation}</div>
           <p>${a.summary}</p>
           <h4>核心要点</h4>
-          <ul>${a.keyPoints.map(p => `<li>${p}</li>`).join('')}</ul>
+          <ul>${a.keyPoints.map(p => '<li>' + p + '</li>').join('')}</ul>
+          `}
         </div>
         <div class="algo-mode-detail" style="display:none">
           ${a.detail}
@@ -229,7 +301,28 @@ function renderAlgos() {
         </div>
       </div>
     </div>
-  `).join('');
+    `;
+  }).join('');
+
+  container.innerHTML = filterBar + '<div id="algo-empty-hint" class="algo-empty-hint" style="display:none">当前筛选下没有匹配的模型</div>' + blocks;
+}
+
+function filterByRoute(key) {
+  currentRouteFilter = key;
+  // Update active chip
+  document.querySelectorAll('.route-chip').forEach(chip => {
+    chip.classList.toggle('active', chip.dataset.filter === key);
+  });
+  // Filter algo blocks
+  const targetCat = ROUTE_FILTERS.find(f => f.key === key).cat;
+  let visibleCount = 0;
+  document.querySelectorAll('.algo-block').forEach(block => {
+    const show = (key === 'all') || (block.dataset.route === targetCat);
+    block.style.display = show ? '' : 'none';
+    if (show) visibleCount++;
+  });
+  const emptyHint = document.getElementById('algo-empty-hint');
+  if (emptyHint) emptyHint.style.display = visibleCount === 0 ? '' : 'none';
 }
 
 function renderQuiz(a) {
@@ -292,6 +385,8 @@ function showAlgo(id) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.querySelector('[data-tab="algorithms"]').classList.add('active');
   document.getElementById('tab-algorithms').classList.add('active');
+  // Reset route filter so the target algo is visible
+  if (currentRouteFilter !== 'all') filterByRoute('all');
   setTimeout(() => {
     const el = document.getElementById('algo-' + id);
     if (el) {

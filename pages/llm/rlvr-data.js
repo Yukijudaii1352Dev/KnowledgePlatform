@@ -246,7 +246,7 @@ $$R_{\\text{length}}(y) = \\begin{cases} 0, & |y| \\leq L_{\\max} - L_{\\text{ca
   },
   {
     id: 'drgrpo', num: 5, name: 'Dr.GRPO', fullName: '修正 GRPO 优势估计偏差',
-    year: '2025.03', org: '', parent: 'GRPO',
+    year: '2025.03', org: 'Sea AI Lab', parent: 'GRPO',
     paperUrl: 'https://arxiv.org/abs/2503.20783',
     graphCategory: 'core',
     motivation: '修正 GRPO 的响应长度偏差和问题难度偏差',
@@ -307,7 +307,7 @@ $$\\text{where } \\hat{A}_{i,t} = R(q,o_i) - \\text{mean}\\bigl(\\{R(q,o_1), \\l
   },
   {
     id: 'gpg', num: 6, name: 'GPG', fullName: 'Group Policy Gradient',
-    year: '2025.04', org: '', parent: 'GRPO / Dr.GRPO',
+    year: '2025.04', org: 'Alibaba / AMAP', parent: 'GRPO / Dr.GRPO',
     paperUrl: 'https://arxiv.org/abs/2504.02546',
     graphCategory: 'core',
     motivation: '修正全对/全错样本带来的梯度偏差 + 纠正 Dr.GRPO 的优势缩放问题',
